@@ -1,5 +1,4 @@
 Options -Indexes
-SetEnv EKHAYA_PRIVATE_ROOT /home/robogirl/public_html/dev.ekhayascents.co.za/v2/server
 DirectoryIndex index.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
