@@ -1,0 +1,6 @@
+Options -Indexes
+
+# Keep private configuration inaccessible over HTTP.
+<FilesMatch "^(config\.local\.php|\.env|composer\.(json|lock))$">
+  Require all denied
+</FilesMatch>
