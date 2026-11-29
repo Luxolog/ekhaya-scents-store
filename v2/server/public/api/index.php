@@ -7,11 +7,28 @@ declare(strict_types=1);
  */
 $documentedRoot = dirname(__DIR__, 2);
 $environmentRoot = trim((string)($_SERVER['EKHAYA_PRIVATE_ROOT'] ?? getenv('EKHAYA_PRIVATE_ROOT') ?: ''));
-$candidates = array_values(array_unique(array_filter([$environmentRoot, $documentedRoot])));
+
+/*
+ * Prefer the directory derived from this API file's real location.
+ * A stale EKHAYA_PRIVATE_ROOT can point to an older deployment that has
+ * Database.php but is missing newer classes such as PayFast.php.
+ */
+$candidates = array_values(array_unique(array_filter([$documentedRoot, $environmentRoot])));
+$dependencyNames = ['Database.php', 'Response.php', 'Auth.php', 'Mailer.php', 'PayFast.php'];
 $privateRoot = '';
 foreach ($candidates as $candidate) {
     $resolved = realpath($candidate);
-    if ($resolved !== false && is_dir($resolved) && is_file($resolved . '/src/Database.php')) {
+    if ($resolved === false || !is_dir($resolved)) {
+        continue;
+    }
+    $allDependenciesPresent = true;
+    foreach ($dependencyNames as $dependencyName) {
+        if (!is_file($resolved . '/src/' . $dependencyName) || !is_readable($resolved . '/src/' . $dependencyName)) {
+            $allDependenciesPresent = false;
+            break;
+        }
+    }
+    if ($allDependenciesPresent) {
         $privateRoot = rtrim($resolved, DIRECTORY_SEPARATOR);
         break;
     }
