@@ -17,17 +17,27 @@ foreach ($candidates as $candidate) {
     }
 }
 
-$failBootstrap = static function (string $reason): never {
+$failBootstrap = static function (string $reason, array $diagnostic = []): never {
     error_log('[ekhaya-api-bootstrap] ' . $reason);
     http_response_code(500);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
-    echo json_encode(['ok' => false, 'error' => 'api_bootstrap_failed'], JSON_UNESCAPED_SLASHES);
+    echo json_encode([
+        'ok' => false,
+        'error' => 'api_bootstrap_failed',
+        'diagnostic' => $diagnostic,
+    ], JSON_UNESCAPED_SLASHES);
     exit;
 };
 
 if ($privateRoot === '') {
-    $failBootstrap('Private server directory not found. Checked configured path and ' . $documentedRoot);
+    $failBootstrap('Private server directory not found.', [
+        'stage' => 'private_root',
+        'configured_root_set' => $environmentRoot !== '',
+        'documented_root_exists' => is_dir($documentedRoot),
+        'documented_root_has_src' => is_dir($documentedRoot . '/src'),
+        'documented_root_has_database_file' => is_file($documentedRoot . '/src/Database.php'),
+    ]);
 }
 
 $requiredFiles = [
@@ -39,7 +49,11 @@ $requiredFiles = [
 ];
 foreach ($requiredFiles as $requiredFile) {
     if (!is_file($requiredFile) || !is_readable($requiredFile)) {
-        $failBootstrap('Required PHP file missing or unreadable: ' . $requiredFile);
+        $failBootstrap('Required PHP dependency missing or unreadable: ' . basename($requiredFile), [
+            'stage' => 'dependency',
+            'missing_file' => basename($requiredFile),
+            'private_root_found' => true,
+        ]);
     }
 }
 
