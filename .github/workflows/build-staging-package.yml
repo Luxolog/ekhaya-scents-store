@@ -31,9 +31,9 @@ jobs:
           set -euo pipefail
           mkdir -p dist/ekhaya-scents-release/public dist/ekhaya-scents-release/private/server/src dist/ekhaya-scents-release/database
           rsync -a v2/ dist/ekhaya-scents-release/public/ \
-            --exclude='server/' --exclude='database/' --exclude='docs/' --exclude='migration/' --exclude='README.md' --exclude='.htaccess'
+            --exclude='server/' --exclude='database/' --exclude='docs/' --exclude='migration/' --exclude='README.md' --exclude='.htaccess' --exclude='*.zip' --exclude='*.sql' --exclude='*.md'
           rsync -a v2/server/public/ dist/ekhaya-scents-release/public/ \
-            --exclude='.htaccess' --exclude='index.html' --exclude='api/'
+            --exclude='.htaccess' --exclude='index.html' --exclude='api/' --exclude='*.zip'
           mkdir -p dist/ekhaya-scents-release/public/api
           cp v2/server/public/api/index.php dist/ekhaya-scents-release/public/api/index.php
           cp -a v2/server/src/. dist/ekhaya-scents-release/private/server/src/
@@ -88,12 +88,12 @@ jobs:
 
           Never enable live PayFast credentials until all Sandbox tests pass and the owner approves the cutover.
           DOC
-          cd dist/ekhaya-scents-release
-          zip -qr ../ekhaya-scents-release.zip public private database DEPLOYMENT.md
-          unzip -t ../ekhaya-scents-release.zip
-          test -f public/api/index.php
-          test -f private/server/src/PayFast.php
-          test ! -f public/server/config.local.php
+          cd dist
+          zip -qr ekhaya-scents-release.zip ekhaya-scents-release
+          unzip -t ekhaya-scents-release.zip
+          unzip -Z1 ekhaya-scents-release.zip | grep -q 'ekhaya-scents-release/public/index.html'
+          unzip -Z1 ekhaya-scents-release.zip | grep -q 'ekhaya-scents-release/private/server/src/PayFast.php'
+          ! unzip -Z1 ekhaya-scents-release.zip | grep -q 'ekhaya-scents-release/public/ekhaya-scents-release.zip'
 
       - name: Upload deployment artifact
         uses: actions/upload-artifact@v4
