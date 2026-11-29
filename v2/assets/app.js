@@ -50,7 +50,7 @@ function renderSupplyProducts(filter="all"){
 }
 
 const cart = new Map();
-const API_BASE = "/v2/api";
+// Resolve the API from the current deployment directory: /v2/api on dev, /api at the production domain root.\nconst API_BASE = new URL("api", document.baseURI).pathname.replace(/\\/$/, "");
 const money = n => new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR",maximumFractionDigits:0}).format(n);
 function card(p){
  const isPerfume=Boolean(p.kind), sizes=isPerfume?Object.keys(sizePrices[p.kind]):[];
@@ -115,11 +115,11 @@ checkoutForm.addEventListener("submit",async event=>{
  button.disabled=true;button.textContent="Preparing secure payment…";error.textContent="";
  try{
   const csrfResponse=await fetch(API_BASE+"/auth/csrf",{credentials:"include"});
-  const csrf=await csrfResponse.json();if(!csrfResponse.ok||!csrf.csrf_token)throw new Error("Checkout is not connected to the staging server yet.");
+  const csrf=await csrfResponse.json();if(!csrfResponse.ok||!csrf.csrf_token)throw new Error("Checkout service is not available. Please try again later.");
   const formData=new FormData(checkoutForm),payload=Object.fromEntries(formData.entries());
   payload.items=[...cart.values()].map(item=>({id:item.id,size:item.size||"",quantity:item.qty}));
   const response=await fetch(API_BASE+"/checkout/create",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf.csrf_token},body:JSON.stringify(payload)});
-  const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error==="application_not_configured"?"Staging checkout is not configured yet.":(result.error||"Could not create your order."));
+  const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error==="application_not_configured"?"Checkout is not configured yet.":(result.error||"Could not create your order."));
   const payForm=document.createElement("form");payForm.method="POST";payForm.action=result.payment_url;
   Object.entries(result.payment_fields).forEach(([name,value])=>{const input=document.createElement("input");input.type="hidden";input.name=name;input.value=value;payForm.appendChild(input);});
   document.body.appendChild(payForm);payForm.submit();
