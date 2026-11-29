@@ -50,7 +50,8 @@ function renderSupplyProducts(filter="all"){
 }
 
 const cart = new Map();
-// Resolve the API from the current deployment directory: /v2/api on dev, /api at the production domain root.\nconst API_BASE = new URL("api", document.baseURI).pathname.replace(/\\/$/, "");
+// Resolve the API from the current deployment directory: /v2/api on dev, /api at the production domain root.
+const API_BASE = new URL("api", document.baseURI).pathname.replace(/\/$/, "");
 const money = n => new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR",maximumFractionDigits:0}).format(n);
 function card(p){
  const isPerfume=Boolean(p.kind), sizes=isPerfume?Object.keys(sizePrices[p.kind]):[];
