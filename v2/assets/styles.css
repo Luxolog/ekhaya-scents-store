@@ -217,3 +217,41 @@ footer .wordmark small{color:#d0a75b}
 .catalogue-note{margin:24px 0 0;color:#756b5e;font-size:10px;line-height:1.7}
 
 .checkout-panel{display:none;position:fixed;inset:0;z-index:80;background:#090807b8;overflow:auto;padding:24px;align-items:center;justify-content:center}.checkout-panel.open{display:flex}.checkout-card{background:#fff9ed;color:#211b13;width:min(680px,100%);max-height:calc(100vh - 48px);overflow:auto;padding:24px;border:1px solid #c7a66a;box-shadow:0 20px 70px #0008}.checkout-intro{font-size:13px;line-height:1.6;color:#6e6252}.checkout-fields{display:grid;grid-template-columns:1fr 1fr;gap:13px}.checkout-fields label{display:flex;flex-direction:column;gap:6px;font-size:11px;color:#65563f}.checkout-fields .full{grid-column:1/-1}.checkout-fields input{width:100%;padding:12px;border:1px solid #d6c5a4;background:#fffdf8;color:#211b13;font:inherit}.checkout-total{display:flex;justify-content:space-between;border-top:1px solid #e2d4ba;margin:20px 0;padding-top:14px;font-size:13px}.checkout-error{color:#9c2929;font-size:12px;min-height:18px}.checkout-secure{display:block;margin-top:12px;color:#756b5e;font-size:10px}@media(max-width:560px){.checkout-panel{padding:10px}.checkout-card{padding:17px}.checkout-fields{grid-template-columns:1fr}.checkout-fields .full{grid-column:auto}}
+
+
+/* Checkout layout hardening — 29 Nov 2026 */
+.checkout-panel{
+  display:none!important;position:fixed!important;inset:0!important;z-index:9999!important;
+  width:100vw!important;height:100vh!important;min-height:100vh!important;
+  padding:24px!important;overflow-y:auto!important;overflow-x:hidden!important;
+  align-items:center!important;justify-content:center!important;
+  background:rgba(9,7,5,.76)!important;
+}
+.checkout-panel.open{display:flex!important}
+.checkout-card{
+  display:block!important;position:relative!important;flex:0 1 720px!important;
+  width:min(720px,100%)!important;max-width:720px!important;max-height:calc(100vh - 48px)!important;
+  margin:auto!important;padding:28px!important;overflow-y:auto!important;
+  background:#fff9ed!important;color:#211b13!important;border:1px solid #c7a66a!important;
+  box-shadow:0 24px 80px rgba(0,0,0,.4)!important;
+}
+.checkout-card .cart-head{display:flex!important;align-items:center!important;justify-content:space-between!important;margin:0 0 12px!important;padding:0 0 15px!important;border-bottom:1px solid #e2d4ba!important}
+.checkout-card .cart-head h2{font:500 30px/1.2 "Playfair Display",serif!important;margin:0!important}
+.checkout-card .cart-head button{border:0!important;background:transparent!important;font-size:28px!important;cursor:pointer!important}
+.checkout-intro{font-size:13px!important;line-height:1.65!important;margin:14px 0 22px!important;color:#6e6252!important}
+.checkout-card #checkoutForm{display:block!important}
+.checkout-card .checkout-fields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:15px 18px!important}
+.checkout-card .checkout-fields label{display:flex!important;min-width:0!important;flex-direction:column!important;gap:7px!important;font:500 11px "DM Sans",sans-serif!important;color:#65563f!important}
+.checkout-card .checkout-fields label.full{grid-column:1/-1!important}
+.checkout-card .checkout-fields input{display:block!important;width:100%!important;min-width:0!important;height:42px!important;padding:10px 12px!important;border:1px solid #d6c5a4!important;border-radius:0!important;background:#fffdf8!important;color:#211b13!important;font:13px "DM Sans",sans-serif!important}
+.checkout-card .checkout-total{display:flex!important;justify-content:space-between!important;gap:12px!important;margin:22px 0 14px!important;padding-top:14px!important;border-top:1px solid #e2d4ba!important;font-size:13px!important}
+.checkout-card #payNowButton{min-height:48px!important;padding:15px 24px!important}
+.checkout-card .checkout-secure{display:block!important;margin-top:12px!important;font-size:10px!important;color:#756b5e!important}
+.checkout-card .checkout-error{min-height:16px!important;color:#9c2929!important;font-size:12px!important}
+@media(max-width:600px){
+ .checkout-panel{padding:10px!important;align-items:flex-start!important}
+ .checkout-card{width:100%!important;max-height:calc(100vh - 20px)!important;padding:18px!important}
+ .checkout-card .checkout-fields{grid-template-columns:1fr!important;gap:12px!important}
+ .checkout-card .checkout-fields label.full{grid-column:auto!important}
+ .checkout-card #payNowButton{width:100%!important}
+}
