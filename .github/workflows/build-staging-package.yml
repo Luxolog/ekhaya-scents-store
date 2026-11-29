@@ -36,7 +36,10 @@ jobs:
           rsync -a v2/ dist/ekhaya-scents-release/public/ \
             --exclude='server/' --exclude='database/' --exclude='docs/' --exclude='migration/' --exclude='README.md' --exclude='.htaccess' --exclude='*.zip' --exclude='*.sql' --exclude='*.md'
           rsync -a v2/server/public/ dist/ekhaya-scents-release/public/ \
-            --exclude='.htaccess' --exclude='index.html' --exclude='api/' --exclude='*.zip'
+            --exclude='.htaccess' --exclude='index.html' --exclude='api/' --exclude='assets/' --exclude='*.zip'
+          # Preserve the V2 storefront bundle; the older server bundle must not overwrite it.
+          cmp v2/assets/app.js dist/ekhaya-scents-release/public/assets/app.js
+          cmp v2/assets/styles.css dist/ekhaya-scents-release/public/assets/styles.css
           mkdir -p dist/ekhaya-scents-release/public/api
           cp v2/server/public/api/index.php dist/ekhaya-scents-release/public/api/index.php
           cp -a v2/server/src/. dist/ekhaya-scents-release/private/server/src/
