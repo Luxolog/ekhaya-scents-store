@@ -2,7 +2,6 @@ Options -Indexes
 DirectoryIndex index.html
 
 # V2 staging API: route /v2/api/* to the V2 PHP router, never the legacy root /api.
-SetEnv EKHAYA_PRIVATE_ROOT /home/robogirl/public_html/dev.ekhayascents.co.za/v2/server
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
