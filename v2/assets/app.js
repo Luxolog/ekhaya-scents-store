@@ -50,7 +50,7 @@ function renderSupplyProducts(filter="all"){
 }
 
 const cart = new Map();
-const API_BASE = "/api";
+const API_BASE = "/v2/api";
 const money = n => new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR",maximumFractionDigits:0}).format(n);
 function card(p){
  const isPerfume=Boolean(p.kind), sizes=isPerfume?Object.keys(sizePrices[p.kind]):[];
