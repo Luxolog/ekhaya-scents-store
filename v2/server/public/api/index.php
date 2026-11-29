@@ -1,14 +1,74 @@
 <?php
 declare(strict_types=1);
-$privateRoot = rtrim((string)($_SERVER['EKHAYA_PRIVATE_ROOT'] ?? getenv('EKHAYA_PRIVATE_ROOT') ?: dirname(__DIR__, 2)), '/');
-require_once $privateRoot . '/src/Database.php';
-require_once $privateRoot . '/src/Response.php';
-require_once $privateRoot . '/src/Auth.php';
-require_once $privateRoot . '/src/Mailer.php';
-require_once $privateRoot . '/src/PayFast.php';
+
+/*
+ * Bootstrap defensively: report missing files/config as JSON instead of
+ * allowing PHP to emit an HTML 500 page before the router's main try/catch.
+ */
+$documentedRoot = dirname(__DIR__, 2);
+$environmentRoot = trim((string)($_SERVER['EKHAYA_PRIVATE_ROOT'] ?? getenv('EKHAYA_PRIVATE_ROOT') ?: ''));
+$candidates = array_values(array_unique(array_filter([$environmentRoot, $documentedRoot])));
+$privateRoot = '';
+foreach ($candidates as $candidate) {
+    $resolved = realpath($candidate);
+    if ($resolved !== false && is_dir($resolved) && is_file($resolved . '/src/Database.php')) {
+        $privateRoot = rtrim($resolved, DIRECTORY_SEPARATOR);
+        break;
+    }
+}
+
+$failBootstrap = static function (string $reason): never {
+    error_log('[ekhaya-api-bootstrap] ' . $reason);
+    http_response_code(500);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(['ok' => false, 'error' => 'api_bootstrap_failed'], JSON_UNESCAPED_SLASHES);
+    exit;
+};
+
+if ($privateRoot === '') {
+    $failBootstrap('Private server directory not found. Checked configured path and ' . $documentedRoot);
+}
+
+$requiredFiles = [
+    $privateRoot . '/src/Database.php',
+    $privateRoot . '/src/Response.php',
+    $privateRoot . '/src/Auth.php',
+    $privateRoot . '/src/Mailer.php',
+    $privateRoot . '/src/PayFast.php',
+];
+foreach ($requiredFiles as $requiredFile) {
+    if (!is_file($requiredFile) || !is_readable($requiredFile)) {
+        $failBootstrap('Required PHP file missing or unreadable: ' . $requiredFile);
+    }
+}
+
+try {
+    foreach ($requiredFiles as $requiredFile) {
+        require_once $requiredFile;
+    }
+} catch (Throwable $e) {
+    $failBootstrap(get_class($e) . ' while loading API dependencies: ' . $e->getMessage());
+}
+
 $configPath = $privateRoot . '/config.local.php';
-if (!is_file($configPath)) Response::json(['ok'=>false,'error'=>'application_not_configured'],503);
-$config=require $configPath;
+if (!is_file($configPath) || !is_readable($configPath)) {
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode(['ok' => false, 'error' => 'application_not_configured'], JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+try {
+    $config = require $configPath;
+    if (!is_array($config)) {
+        $failBootstrap('config.local.php must return a PHP array.');
+    }
+} catch (Throwable $e) {
+    $failBootstrap(get_class($e) . ' while loading config.local.php: ' . $e->getMessage());
+}
+
 $rateSecret=(string)($config['security']['rate_limit_secret'] ?? '');
 if ($rateSecret !== '') putenv('EKHAYA_RATE_LIMIT_SECRET='.$rateSecret);
 date_default_timezone_set($config['app']['timezone'] ?? 'Africa/Johannesburg');
