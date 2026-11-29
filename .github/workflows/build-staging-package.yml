@@ -1,14 +1,12 @@
-name: Build Ekhaya Scents staging package
+name: Build Ekhaya Scents deployment package
 
 on:
   push:
     branches:
       - ekhaya-platform-v2
     paths:
+      - "v2/**"
       - ".github/workflows/build-staging-package.yml"
-      - "v2/server/**"
-      - "v2/database/schema.sql"
-      - "v2/database/auth-additions.sql"
   workflow_dispatch:
 
 permissions:
@@ -18,42 +16,89 @@ jobs:
   package:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out development branch
+      - name: Check out source
         uses: actions/checkout@v4
         with:
           ref: ekhaya-platform-v2
 
-      - name: Assemble clean staging upload
+      - name: Validate PHP source
         run: |
           set -euo pipefail
-          mkdir -p dist/ekhaya-staging/public dist/ekhaya-staging/server/src dist/ekhaya-staging/database
-          cp -a v2/server/public/. dist/ekhaya-staging/public/
-          cp -a v2/server/src/. dist/ekhaya-staging/server/src/
-          cp v2/server/config.example.php dist/ekhaya-staging/server/config.example.php
-          cp v2/database/schema.sql v2/database/auth-additions.sql dist/ekhaya-staging/database/
-          printf '%s\\n' \
-            'Ekhaya Scents staging upload' \
-            'Extract this archive directly into the existing /home/ACCOUNT/ekhaya-staging/ folder.' \
-            'Copy the CONTENTS of public/ into the existing dev domain document root: /home/ACCOUNT/public_html/dev.ekhayascents.co.za/.' \
-            'Keep server/ and database/ outside public_html. Never copy them into the web document root.' \
-            'Copy server/config.example.php to server/config.local.php and set staging-only database credentials.' \
-            'Set base_url and allowed_origins to https://dev.ekhayascents.co.za, environment=staging, timezone=Africa/Johannesburg, and a long random rate_limit_secret.' \
-            'The API private root is configured in public/.htaccess for /home/robogirl/ekhaya-staging/server; adjust only if the hosting account username or folder changes.' \
-            'Apply database/schema.sql then database/auth-additions.sql to a new empty staging database only.' \
-            'Do not import production customer/order data or apply marketing-additions.sql.' \
-            'Checkout is not implemented; do not accept payments or real orders on staging.' \
-            'Preserve the existing php.ini separately if required by the host.' > dist/ekhaya-staging/DEPLOYMENT-NOTES.txt
-          cd dist
-          cd ekhaya-staging
-          zip -qr ../ekhaya-scents-staging-bundle.zip public server database DEPLOYMENT-NOTES.txt
-          cd ..
-          unzip -t ekhaya-scents-staging-bundle.zip
-          unzip -l ekhaya-scents-staging-bundle.zip
+          find v2/server -name '*.php' -print0 | xargs -0 -n1 php -l
 
-      - name: Upload staging bundle
+      - name: Assemble environment-neutral release
+        run: |
+          set -euo pipefail
+          mkdir -p dist/ekhaya-scents-release/public dist/ekhaya-scents-release/private/server/src dist/ekhaya-scents-release/database
+          rsync -a v2/ dist/ekhaya-scents-release/public/ \
+            --exclude='server/' --exclude='database/' --exclude='docs/' --exclude='migration/' --exclude='README.md' --exclude='.htaccess'
+          rsync -a v2/server/public/ dist/ekhaya-scents-release/public/ \
+            --exclude='.htaccess' --exclude='index.html' --exclude='api/'
+          mkdir -p dist/ekhaya-scents-release/public/api
+          cp v2/server/public/api/index.php dist/ekhaya-scents-release/public/api/index.php
+          cp -a v2/server/src/. dist/ekhaya-scents-release/private/server/src/
+          cp v2/server/config.example.php dist/ekhaya-scents-release/private/server/config.example.php
+          cp v2/database/schema.sql v2/database/auth-additions.sql dist/ekhaya-scents-release/database/
+          cat > dist/ekhaya-scents-release/public/.htaccess <<'HTACCESS'
+          Options -Indexes
+          DirectoryIndex index.html
+          <IfModule mod_rewrite.c>
+            RewriteEngine On
+            RewriteRule ^luxolo-gozongo/?$ register.html?partner=luxolo-gozongo [QSA,L]
+            RewriteRule ^api/?$ api/index.php [QSA,L]
+            RewriteRule ^api/(.*)$ api/index.php [QSA,L]
+          </IfModule>
+          <IfModule mod_headers.c>
+            Header always set X-Content-Type-Options "nosniff"
+            Header always set Referrer-Policy "strict-origin-when-cross-origin"
+            Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+            Header always set Cache-Control "no-store" "expr=%{REQUEST_URI} =~ m#^/api/#"
+          </IfModule>
+          HTACCESS
+          cat > dist/ekhaya-scents-release/DEPLOYMENT.md <<'DOC'
+          # Ekhaya Scents deployment package
+
+          This release is environment-neutral. The same application files support a subdirectory deployment (for example /v2/) and a domain-root deployment. The frontend resolves its API relative to the current document base.
+
+          ## Package layout
+          - public/: complete website document root
+          - private/server/: PHP classes and private configuration template; keep this outside the web document root
+          - database/: initial schema files for a new, dedicated Ekhaya database
+
+          ## Hosting setup
+          1. Back up the current site and create a separate Ekhaya database and database user. Never reuse or overwrite the existing WooCommerce database.
+          2. Upload the contents of public/ to the chosen website document root (or a subdirectory such as /v2/).
+          3. Upload private/server/ to a directory outside public_html and outside every web-accessible directory.
+          4. Copy private/server/config.example.php to private/server/config.local.php. Set database credentials, base_url, allowed_origins, environment, admin emails, rate-limit secret, mail settings and PayFast credentials. Keep config.local.php out of version control and web root.
+          5. Set the hosting environment variable EKHAYA_PRIVATE_ROOT to the absolute path of private/server. Do not put credentials or host-specific absolute paths in repository files.
+          6. Set EKHAYA_ENV=production and PAYFAST_ENV=sandbox initially. Set EKHAYA_BASE_URL to the exact public URL, including /v2 if deployed in a subdirectory. Set EKHAYA_ALLOWED_ORIGINS to that exact origin.
+          7. Apply schema.sql and then auth-additions.sql to the new, empty Ekhaya database only. Review the schema before applying; do not run against the live WooCommerce database.
+          8. Enable HTTPS, confirm PHP 8.2+, PDO MySQL and cURL, and configure authenticated SMTP before enabling customer-facing account emails.
+          9. Verify GET /api/health (or /v2/api/health) returns database connected. Then complete the release checklist before accepting orders.
+
+          ## Release gates
+          - Guest checkout and server-side price validation
+          - Order creation and duplicate/replayed payment notification handling
+          - PayFast Sandbox checkout, ITN signature/source validation and amount/reference reconciliation
+          - Registration, verification, login, password reset and session/CSRF tests
+          - Email delivery, admin access controls, reseller approval and reseller ordering
+          - Mobile/browser, accessibility, privacy/terms and backup/restore tests
+          - Confirm no public access to private/server or config.local.php
+          - Confirm production DNS and existing WordPress installation remain unchanged until explicit cutover approval
+
+          Never enable live PayFast credentials until all Sandbox tests pass and the owner approves the cutover.
+          DOC
+          cd dist/ekhaya-scents-release
+          zip -qr ../ekhaya-scents-release.zip public private database DEPLOYMENT.md
+          unzip -t ../ekhaya-scents-release.zip
+          test -f public/api/index.php
+          test -f private/server/src/PayFast.php
+          test ! -f public/server/config.local.php
+
+      - name: Upload deployment artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ekhaya-scents-staging-bundle
-          path: dist/ekhaya-scents-staging-bundle.zip
+          name: ekhaya-scents-release
+          path: dist/ekhaya-scents-release.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
