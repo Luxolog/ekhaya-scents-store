@@ -21,7 +21,7 @@ const scentDetails={
 
 let cart=JSON.parse(localStorage.getItem("ekhaya_cart")||"[]");let activeFilter="all";let query="";
 const CHECKOUT_ENDPOINT = window.EKHAYA_CHECKOUT_ENDPOINT || "";
-const STORE_URL = "https://ekhayascents.store";
+const STORE_URL = "https://ekhayascents.co.za";
 const GOOGLE_REVIEW_URL = "https://g.page/r/Cc7UmlM_-9a5EBM/review";
 const reseller=JSON.parse(localStorage.getItem("ekhaya_reseller")||"null");
 const isReseller=!!(reseller&&reseller.tag==="RESELLER");
