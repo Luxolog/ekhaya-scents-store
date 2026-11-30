@@ -65,8 +65,18 @@ function renderProducts(){
  document.getElementById("inspiredGrid").innerHTML=inspiredProducts.filter(p=>inspiredFilter==="all"||p.audience===inspiredFilter).map(card).join("");
  document.getElementById("homeGrid").innerHTML=homeProducts.map(card).join("");
 }
+function renderCheckoutSummary(){
+ const items=[...cart.values()];
+ const subtotal=items.reduce((sum,item)=>sum+item.price*item.qty,0);
+ const delivery=items.length?85:0;
+ const rows=document.getElementById("checkoutSummaryItems");
+ if(rows) rows.innerHTML=items.length?items.map(item=>'<div class="checkout-summary-item"><span>'+item.name+(item.size?' · '+item.size:'')+' × '+item.qty+'</span><strong>'+money(item.price*item.qty)+'</strong></div>').join(""):'<p class="empty-cart">Your bag is empty.</p>';
+ const sub=document.getElementById("checkoutSubtotal"),ship=document.getElementById("checkoutDelivery"),total=document.getElementById("checkoutGrandTotal");
+ if(sub)sub.textContent=money(subtotal);if(ship)ship.textContent=money(delivery);if(total)total.textContent=money(subtotal+delivery);
+}
 function renderCart(){
  const items=[...cart.values()];
+ renderCheckoutSummary();
  document.getElementById("cartCount").textContent=items.reduce((s,p)=>s+p.qty,0);
  document.getElementById("cartSubtotal").textContent=money(items.reduce((s,p)=>s+p.price*p.qty,0));
  const checkout=document.getElementById("checkoutButton"); if(checkout){checkout.disabled=!items.length;checkout.textContent=items.length?"Continue to checkout":"Your bag is empty";}
@@ -109,7 +119,7 @@ const checkoutPanel=document.getElementById("checkoutPanel");
 const checkoutForm=document.getElementById("checkoutForm");
 function closeCheckout(){checkoutPanel.classList.remove("open");checkoutPanel.setAttribute("aria-hidden","true");}
 document.getElementById("checkoutClose").addEventListener("click",closeCheckout);
-document.getElementById("checkoutButton").addEventListener("click",()=>{if(!cart.size)return;closeCart();checkoutPanel.classList.add("open");checkoutPanel.setAttribute("aria-hidden","false");});
+document.getElementById("checkoutButton").addEventListener("click",()=>{if(!cart.size)return;closeCart();checkoutPanel.classList.add("open");checkoutPanel.setAttribute("aria-hidden","false");renderCheckoutSummary();});
 checkoutForm.addEventListener("submit",async event=>{
  event.preventDefault();
  const button=document.getElementById("payNowButton"),error=document.getElementById("checkoutError");
