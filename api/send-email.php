@@ -1,12 +1,15 @@
 <?php
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: https://ekhayascents.store');
+header('Content-Type: application/json; charset=utf-8');
+$config = require __DIR__ . '/config.php';
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$allowed = $config['site']['allowed_origins'] ?? [];
+if (in_array($origin, $allowed, true)) { header('Access-Control-Allow-Origin: ' . $origin); header('Vary: Origin'); }
 header('Access-Control-Allow-Headers: Content-Type');
 header('Access-Control-Allow-Methods: POST, OPTIONS');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
-
-$config = require __DIR__ . '/config.php';
+if (!in_array($origin, $allowed, true)) { http_response_code(403); echo json_encode(['ok'=>false,'error'=>'Origin not allowed']); exit; }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   http_response_code(405);
