@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
-header('Content-Type: application/json; charset=utf-8');
 $config = require __DIR__ . '/config.php';
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $allowed = $config['site']['allowed_origins'] ?? [];
