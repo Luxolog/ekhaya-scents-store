@@ -2,6 +2,11 @@ name: Optimise Ekhaya catalogue images
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ekhaya-platform-v2]
+    paths:
+      - '.github/workflows/optimize-catalogue-images.yml'
+      - 'scripts/optimize_catalogue_images.py'
 
 permissions:
   contents: write
