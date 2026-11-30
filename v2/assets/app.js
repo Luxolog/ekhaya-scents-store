@@ -1,4 +1,4 @@
-const asset = name => "assets/catalogue/" + encodeURIComponent(name);
+const asset = name => "assets/catalogue/" + encodeURIComponent(name.replace(/\\.(png|jpe?g)$/i, ".webp"));
 const sizePrices = {
   origin: {"30ml":169,"50ml":249,"100ml":349},
   inspired: {"30ml":199,"50ml":299,"100ml":399}
