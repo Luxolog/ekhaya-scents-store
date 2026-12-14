@@ -20,6 +20,9 @@ const inspiredProducts = [
  {id:"invictus",name:"INVICTUS",subtitle:"Origin Inspired · For Him",audience:"him",kind:"inspired",image:asset("Origin Inspired Invictus_For Him.png")},
  {id:"la-vie-est-belle",name:"LA VIE EST BELLE",subtitle:"Origin Inspired · For Her",audience:"her",kind:"inspired",image:asset("Origin Inspired_ La Vie Est Belle_For Her.png")}
 ];
+const starterKitProducts = [
+ {id:"professional-starter-kit",name:"Professional Starter Kit",subtitle:"3 fragrance oils · 1L UV base · 20 bottles · digital mixing guide",price:1099,image:asset("Ekhaya Scents Luxury Packaging Collection.png")}
+];
 const homeProducts = [
  {id:"reed-diffuser",name:"Reed Diffuser",subtitle:"150ml · Home fragrance",price:299,image:asset("Reed Diffuser.jpeg")},
  {id:"linen-spray",name:"Linen Spray",subtitle:"250ml · Home fragrance",price:149,image:asset("Linen Spray.png")},
@@ -79,7 +82,7 @@ function renderCart(){
  renderCheckoutSummary();
  document.getElementById("cartCount").textContent=items.reduce((s,p)=>s+p.qty,0);
  document.getElementById("cartSubtotal").textContent=money(items.reduce((s,p)=>s+p.price*p.qty,0));
- const checkout=document.getElementById("checkoutButton"); if(checkout){checkout.disabled=!items.length;checkout.textContent=items.length?"Continue to checkout":"Your bag is empty";}
+ const checkout=document.getElementById("checkoutButton"); if(checkout){checkout.disabled=true;checkout.textContent=items.length?"Checkout coming soon":"Checkout coming soon";}
  document.getElementById("cartItems").innerHTML=items.length?items.map(p=>`<div class="cart-line"><span>${p.name}${p.size?" · "+p.size:""} × ${p.qty}</span><span>${money(p.price*p.qty)} <button data-remove="${p.key}" aria-label="Remove ${p.name}">×</button></span></div>`).join(""):'<p class="empty-cart">Your bag is waiting for something special.</p>';
 }
 document.addEventListener("change",e=>{
@@ -90,7 +93,7 @@ document.addEventListener("change",e=>{
 document.addEventListener("click",e=>{
  const add=e.target.closest("[data-add]");
  if(add){
-  const p=[...signatureProducts,...inspiredProducts,...homeProducts].find(x=>x.id===add.dataset.add);
+  const p=[...signatureProducts,...inspiredProducts,...homeProducts,...starterKitProducts].find(x=>x.id===add.dataset.add);
   if(p){
    const selector=document.querySelector(`[data-size-for="${p.id}"]`);
    const size=selector?.value||null;
