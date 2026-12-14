@@ -21,7 +21,7 @@ function clientIp(req: VercelRequest) {
 }
 async function isPayfastIp(ip: string) {
   if (!ip || ip.includes(":")) return false;
-  const hosts=["www.payfast.co.za","w1w.payfast.co.za","w2w.payfast.co.za"];
+  const hosts=["sandbox.payfast.co.za","www.payfast.co.za","w1w.payfast.co.za","w2w.payfast.co.za"];
   const addresses=new Set<string>();
   for (const host of hosts) {
     try { for (const entry of await lookup(host,{all:true})) addresses.add(entry.address); } catch {}
@@ -65,7 +65,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const eventKey=providerPaymentId+":"+paymentStatus;
     const event=await sql`INSERT INTO store_payment_events(provider,event_key,merchant_payment_id,payload,validation_status)
       VALUES('payfast_sandbox',${eventKey},${paymentId},${JSON.stringify(payload)}::jsonb,'valid')
-      ON CONFLICT(provider,event_key) DO NOTHING RETURNING id`;
+      ON CONFLICT(provider,event_key) DO UPDATE SET validation_status='valid' WHERE store_payment_events.processed_at IS NULL RETURNING id`;
     if(!event.length) return res.status(200).send("Duplicate notification acknowledged");
     if(paymentStatus==="COMPLETE") {
       const updated=await sql`UPDATE store_orders SET status='paid',paid_at=COALESCE(paid_at,NOW()),updated_at=NOW()
