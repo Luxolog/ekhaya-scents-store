@@ -113,7 +113,7 @@ function renderCart(){
  renderCheckoutSummary();
  document.getElementById("cartCount").textContent=items.reduce((s,p)=>s+p.qty,0);
  document.getElementById("cartSubtotal").textContent=money(items.reduce((s,p)=>s+p.price*p.qty,0));
- const checkout=document.getElementById("checkoutButton"); if(checkout){checkout.disabled=true;checkout.textContent=items.length?"Checkout coming soon":"Checkout coming soon";}
+ const checkout=document.getElementById("checkoutButton"); if(checkout){const hasShipping=Boolean(document.querySelector("#shippingMethod option[value]:not([value=\\\"\\\"])"));checkout.disabled=!items.length||!hasShipping;checkout.textContent=items.length?"Continue to checkout":"Your bag is empty";}
  document.getElementById("cartItems").innerHTML=items.length?items.map(p=>`<div class="cart-line"><span>${p.name}${p.size?" · "+p.size:""} × ${p.qty}</span><span>${money(p.price*p.qty)} <button data-remove="${p.key}" aria-label="Remove ${p.name}">×</button></span></div>`).join(""):'<p class="empty-cart">Your bag is waiting for something special.</p>';
 }
 document.addEventListener("change",e=>{
@@ -157,7 +157,7 @@ async function loadShippingMethods(){
   const payload=await response.json();
   if(!response.ok||!payload.ok||!Array.isArray(payload.methods))throw new Error("Shipping options unavailable");
   select.innerHTML='<option value="">Choose an available option</option>'+payload.methods.map(method=>'<option value="'+String(method.code).replace(/[^a-z0-9_-]/gi,"")+'" data-amount="'+Number(method.amount_cents)+'">'+String(method.label)+' — '+money(Number(method.amount_cents)/100)+'</option>').join("");
-  select.addEventListener("change",renderCheckoutSummary);
+  select.addEventListener("change",()=>{renderCheckoutSummary();renderCart();});renderCart();
  }catch(error){
   select.innerHTML='<option value="">Delivery options are not configured</option>';
  }
