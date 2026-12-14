@@ -65,7 +65,23 @@ V2 contains:
 - PayFast ITN, amount/currency checks, duplicate notifications, order-state transitions, refunds and commission reversals need formal idempotency and end-to-end verification.
 - The migration inventory is based on a 14 November 2026 backup snapshot. A fresh source export and final delta are required before cutover; historical customer consent, order history, HPOS records, reseller ledgers and rewards must be reconciled.
 
-## 5. Milestone plan
+## 5. Latest approved reseller and rewards rules
+
+These owner-approved rules take precedence over older backup/plugin snapshots and prototype copy:
+
+- Keep two separate programmes: **referral partner** (does not hold stock) and **wholesale/stock-buying reseller** (buys stock and resells at their own prices).
+- Wholesale resellers must register and sign in; only approved accounts can see product-specific wholesale prices and place wholesale orders.
+- **No minimum wholesale order quantity or value.** Do not enforce the old five-bottle / R675 example as a minimum.
+- Wholesale resellers earn no referral commission or recruitment incentive on their own stock purchases.
+- Referral partners earn **R10 for each complete R50 block** of eligible merchandise spend attributed to them. Shipping and tax are excluded; calculate on eligible merchandise after discounts.
+- Referral commissions remain pending until the underlying customer order is paid and fulfilled. Cancelled or refunded orders must be excluded or reversed.
+- Pay approved referral commissions monthly by EFT, with a traceable ledger and payout reference.
+- Customer loyalty rewards are separate from referral commissions and wholesale pricing.
+- Do not create the older once-off R50 first-purchase bonus or R50 reseller-recruitment reward. Those older rules conflict with the user's later approved programme design. Historical ledger entries, if found during migration, must be preserved and reconciled rather than silently deleted.
+
+The current V2 code and migration inventory contain older examples/rules (including R50 bonus entry types and hard-coded wholesale catalogue prices). Treat those as legacy data to reconcile, not authority to override the latest approved rules.
+
+## 6. Milestone plan
 
 ### Milestone 1 — Audit and foundation
 1. Preserve the V2 and recovery baselines.
@@ -113,7 +129,7 @@ V2 contains:
 4. Run security, payment, email, reseller, mobile/browser, backup/restore and rollback checks.
 5. Obtain explicit owner approval before any preview or production deployment, DNS cutover or live-payment activation.
 
-## 6. Release gates
+## 7. Release gates
 
 - No production DNS change before cutover approval.
 - No preview or production deployment without explicit owner approval.
