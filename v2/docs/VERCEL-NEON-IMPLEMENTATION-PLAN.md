@@ -164,11 +164,12 @@ The reference dashboard navigation includes Dashboard, Referrals, Resellers, Com
 5. Add CI checks without a deployment step.
 
 ### Milestone 3 — Storefront, catalogue and checkout
-1. Move product and variant pricing to the database.
+1. Move product and variant pricing to the database, including fragrance supplies and the R1,099 Professional Starter Kit bundle.
 2. Implement cart validation, shipping calculation and immutable order snapshots.
 3. Port PayFast Sandbox checkout and ITN verification.
 4. Make payment notifications idempotent and prevent browser return pages from marking orders paid.
 5. Implement order, fulfilment, cancellation and refund state transitions.
+6. Add secure post-payment digital delivery for the perfume-mixing E-book and customer order/tracking views.
 
 ### Milestone 4 — Production reseller programme
 1. Separate referral partners from stock-buying resellers.
@@ -177,12 +178,15 @@ The reference dashboard navigation includes Dashboard, Referrals, Resellers, Com
 4. Add refund/cancellation reversals and duplicate-prevention keys.
 5. Add stock-buyer pricing, order requests, payment confirmation, stock reservation and fulfilment.
 6. Add reseller statements and auditable EFT payout workflow.
+7. Implement the separately confirmed R50 first-referral bonus only after its trigger is approved; keep it disabled until then.
 
 ### Milestone 5 — Owner dashboard and partner operations
 1. Build owner overview and role-protected administration.
 2. Add order, customer, product, inventory, reseller, commission, payout and marketing management.
 3. Add sales, revenue, margin and product/reseller performance reports.
 4. Add partner/POS workflows only where supported by confirmed business rules.
+5. Implement the customer 5% rewards ledger, eligible perfume redemption, rewards history and owner controls.
+6. Deliver the customer, referral partner, wholesale reseller and owner dashboard experiences using the supplied visual references.
 
 ### Milestone 6 — Migration, acceptance and controlled cutover
 1. Restore the latest source backup into an isolated read-only MySQL staging database.
