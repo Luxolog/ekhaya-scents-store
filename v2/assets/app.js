@@ -92,9 +92,9 @@ async function hydrateCatalogueFromNeon(){
 function renderProducts(){
  const signatureFilter=document.querySelector('.filter.active[data-collection="signature"]')?.dataset.filter||"all";
  const inspiredFilter=document.querySelector('.filter.active[data-collection="inspired"]')?.dataset.filter||"all";
- document.getElementById("signatureGrid").innerHTML=signatureProducts.filter(p=>signatureFilter==="all"||p.audience===signatureFilter).map(card).join("");
- document.getElementById("inspiredGrid").innerHTML=inspiredProducts.filter(p=>inspiredFilter==="all"||p.audience===inspiredFilter).map(card).join("");
- document.getElementById("homeGrid").innerHTML=homeProducts.map(card).join("");
+ const signatureGrid=document.getElementById("signatureGrid");if(signatureGrid)signatureGrid.innerHTML=signatureProducts.filter(p=>signatureFilter==="all"||p.audience===signatureFilter).map(card).join("");
+ const inspiredGrid=document.getElementById("inspiredGrid");if(inspiredGrid)inspiredGrid.innerHTML=inspiredProducts.filter(p=>inspiredFilter==="all"||p.audience===inspiredFilter).map(card).join("");
+ const homeGrid=document.getElementById("homeGrid");if(homeGrid)homeGrid.innerHTML=homeProducts.map(card).join("");
 }
 function renderCheckoutSummary(){
  const items=[...cart.values()];
