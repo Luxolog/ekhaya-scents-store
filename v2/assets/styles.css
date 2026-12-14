@@ -454,3 +454,54 @@ footer a:hover{color:#f0ad92}
 .cart-drawer,.checkout-card{background:#fbf8f0}
 .checkout-card{border-color:#d8dfd2}
 @media(max-width:650px){.nav-dropdown-menu{border-left-color:#c66b4e}}
+
+
+/* Shared botanical storefront system across every page */
+:root{--ink:#183b32;--black:#173d33;--gold:#c66b4e;--gold-light:#e8a58c;--cream:#fbf8f0;--paper:#f2f0e6;--muted:#66766b;--line:#d8dfd2;--sage:#dce7dc;--forest:#173d33;--terracotta:#c66b4e;--clay:#f1ded3}
+body{background:var(--cream);color:var(--ink)}
+button,input,select,textarea{accent-color:#c66b4e}
+.announcement{background:#173d33!important;color:#e9eee3!important}
+.site-header{background:rgba(251,248,240,.98)!important;border-bottom:1px solid #dce4d9!important}
+.wordmark span{color:#173d33}
+.site-header nav a,.page-nav>a{color:#23483d}
+.nav-dropdown>button{background:transparent;border:0;color:#23483d;font:inherit;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;padding:12px 0}
+.nav-dropdown-menu{background:#fffdf7!important;border:1px solid #d9e2d7!important;box-shadow:0 16px 35px rgba(23,61,51,.12)!important}
+.nav-dropdown-menu a:hover{background:#e9f0e7!important;color:#a95038!important}
+.button,.button-gold,.btn.gold{background:#c66b4e;border-color:#c66b4e;color:#fffaf5}
+.button:hover,.button-gold:hover,.btn.gold:hover{background:#a95038;border-color:#a95038}
+.page-hero,.hero,.minimal-hero{background:#173d33!important;color:#fbf8f0!important}
+.page-hero h1 em,.hero h1 em{color:#e8a58c!important}
+.page-hero>p:not(.eyebrow),.hero .hero-intro{color:#d5e1d6!important}
+.page-content,.home-explainer{background:#f4f2e9}
+.page-content h2,.section-heading h2,.home-explainer-heading h2{color:#173d33}
+.page-feature-grid article,.page-steps article{background:#eef2e9;border-color:#d9e2d7}
+.page-feature-grid article:nth-child(even){background:#f4e7df}
+.page-note{background:#edf2e9;border-left-color:#c66b4e}
+.product-card,.product-tile,.product-visual{background:#fffdf7;border-color:#d9e2d7}
+.product-section{background:transparent}
+.filters button,.filter{border-color:#cddbcf;color:#315648}
+.filters button.active,.filter.active{background:#173d33;color:#fff;border-color:#173d33}
+.home-explainer-grid>a{background:#fffdf7;border-color:#d9e2d7}
+.home-explainer-grid>a:nth-child(3n+2){background:#e9f0e7}
+.home-explainer-grid>a:nth-child(3n){background:#f3e4dc}
+.home-explainer-grid>a>span,.home-explainer-grid b{color:#b65d43}
+footer{background:#173d33!important;color:#f8f5ed!important}
+footer .wordmark span{color:#fbf8f0}
+footer a:hover{color:#f0ad92}
+.cart-trigger{border-color:#c9d6ca;color:#173d33}
+.cart-trigger span{color:#c66b4e}
+.cart-drawer,.checkout-card{background:#fbf8f0;border-color:#d8dfd2}
+.checkout-card input,.checkout-card select{border-color:#d8dfd2}
+.starter-simple{background:#173d33;color:#fbf8f0}
+.starter-simple h2{color:#fbf8f0}
+.starter-simple p{color:#d5e1d6}
+.starter-price{color:#f0ad92}
+@media(max-width:760px){
+ .site-header{height:auto;min-height:72px;flex-wrap:wrap;padding:14px 5vw}
+ .menu-toggle{display:block;color:#173d33}
+ .site-header nav#mainNav{display:none;order:4;width:100%;flex-direction:column;align-items:stretch;gap:4px;padding:12px 0 4px}
+ .site-header nav#mainNav.open{display:flex}
+ .site-header nav#mainNav>a,.site-header nav#mainNav .nav-dropdown>button{display:block;padding:10px 0;text-align:left}
+ .nav-dropdown-menu{position:static;box-shadow:none!important;border:0!important;border-left:2px solid #c66b4e!important;margin:4px 0 8px 10px;padding:0 0 0 10px}
+ .site-header nav#mainNav .nav-dropdown-menu a{padding:10px}
+}
