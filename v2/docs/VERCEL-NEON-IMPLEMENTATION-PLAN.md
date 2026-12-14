@@ -118,7 +118,7 @@ Use the black-and-gold treatment for the core premium storefront and the ivory/e
 - Each approved partner receives a unique referral link/code that can be shared on WhatsApp, Facebook and other channels.
 - Track referred customers, qualifying orders, attributed merchandise sales, commission ledger, pending/approved/paid earnings, payout history and monthly reports.
 - Dashboard navigation should cover Dashboard, My Referrals, My Earnings/Commissions, My Orders, Marketing Tools and Account Settings.
-- The supplied posters show **R10 for every R50 spent** and **R50 on the first referral**. The additional **R50 first-referral bonus** is triggered when a partner's first referred customer completes their first qualifying purchase of **R250 or more in eligible merchandise spend** (excluding shipping and tax, after discounts). Record it as a distinct, idempotent bonus ledger entry. The standard R10-per-complete-R50 commission also applies to that qualifying purchase, so the two rewards are additive. The bonus must not trigger again for later purchases or for recruiting another partner.
+- The supplied posters may contain older promotional wording about a first-referral bonus. The latest owner-approved programme rules supersede that artwork: **do not create a once-off R50 first-purchase or referral-recruitment bonus**. Referral partners earn only the standard R10 for each complete R50 block of eligible merchandise spend, excluding shipping and tax and calculated after discounts.
 - The posters show referral activity and commissions in a dashboard; all totals must derive from the server-side ledger, not illustrative demo numbers.
 
 ### Wholesale reseller programme
@@ -178,7 +178,7 @@ The reference dashboard navigation includes Dashboard, Referrals, Resellers, Com
 4. Add refund/cancellation reversals and duplicate-prevention keys.
 5. Add stock-buyer pricing, order requests, payment confirmation, stock reservation and fulfilment.
 6. Add reseller statements and auditable EFT payout workflow.
-7. Implement the R50 first-referral bonus for the first referred customer's first purchase of at least R250 eligible merchandise spend, with idempotency and a separate ledger entry.
+7. Enforce the latest approved commission rule only: R10 per complete R50 block of eligible merchandise spend; do not implement the superseded R50 first-referral bonus.
 
 ### Milestone 5 — Owner dashboard and partner operations
 1. Build owner overview and role-protected administration.
