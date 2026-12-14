@@ -183,6 +183,6 @@ checkoutForm.addEventListener("submit",async event=>{
  }catch(err){error.textContent=err.message||"Something went wrong. Please try again.";button.disabled=false;button.textContent="Continue to PayFast";}
 });
 
-document.getElementById("year").textContent=new Date().getFullYear();
+const yearNode=document.getElementById("year");if(yearNode)yearNode.textContent=new Date().getFullYear();
 renderSupplyProducts();renderCart();
 hydrateCatalogueFromNeon().then(renderProducts).catch(()=>renderProducts());
