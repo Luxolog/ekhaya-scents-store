@@ -203,3 +203,35 @@ The reference dashboard navigation includes Dashboard, Referrals, Resellers, Com
 - No commission becomes payable until its source order is verified paid and the configured fulfilment rule is satisfied.
 - No marketing email is sent without recorded eligible consent; unknown consent remains non-marketable.
 - No customer, order, reseller, commission or reward history is discarded during migration.
+
+
+## 7. Implementation progress — storefront foundation
+
+The following work has been committed to `m1-vercel-neon`:
+
+- Refined the customer-facing storefront with the Ekhaya Scents black, gold, ivory and emerald design direction.
+- Added the Professional Starter Kit merchandising section at R1,099 and its full published contents.
+- Added distinct customer rewards, referral partner and wholesale reseller entry points.
+- Added a Vercel serverless health endpoint that reports whether the Neon connection string is configured without disclosing credentials.
+- Added a Neon-backed public catalogue endpoint.
+- Added a PostgreSQL catalogue migration and initial product/variant seed data for Origin Signature, Origin Inspired, home/car fragrance and the Professional Starter Kit.
+- Connected the storefront catalogue loader to the Neon endpoint, retaining the existing static catalogue as a graceful fallback until the staging database is migrated and configured.
+- Added TypeScript and Neon runtime dependencies.
+
+### Not yet complete
+
+- The Neon catalogue migration has been committed but has **not** been applied to any database.
+- Vercel environment variables have not been configured and no deployment has been created.
+- Checkout remains disabled in the customer-facing interface. The existing PHP checkout is not considered a Vercel/Neon checkout implementation.
+- No customer, order, payment, inventory, loyalty or commission records have been migrated.
+- PayFast sandbox checkout and ITN verification still require a Node/PostgreSQL implementation and test coverage.
+- Cloudflare DNS and security settings remain untouched.
+
+### Safe staging sequence
+
+1. Provision/confirm the staging compute endpoint and retrieve its connection string through the secure Neon/Vercel integration; never put credentials in Git.
+2. Apply `database/neon/001_storefront_catalogue.sql` only to the dedicated Neon staging branch.
+3. Configure `DATABASE_URL` in the Vercel project for preview/staging only.
+4. Run the branch CI checks and verify `/api/health` and `/api/products` on a protected preview after explicit deployment approval.
+5. Implement and verify checkout, customer identity, payment callbacks and order state before enabling purchase actions.
+6. Keep production database, DNS, and live payment credentials untouched until the owner approves a production release.
