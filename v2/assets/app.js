@@ -99,11 +99,11 @@ function renderProducts(){
 function renderCheckoutSummary(){
  const items=[...cart.values()];
  const subtotal=items.reduce((sum,item)=>sum+item.price*item.qty,0);
- const delivery=items.length?85:0;
+ const deliveryLabel=items.length?"Calculated at checkout":money(0);
  const rows=document.getElementById("checkoutSummaryItems");
  if(rows) rows.innerHTML=items.length?items.map(item=>'<div class="checkout-summary-item"><span>'+item.name+(item.size?' · '+item.size:'')+' × '+item.qty+'</span><strong>'+money(item.price*item.qty)+'</strong></div>').join(""):'<p class="empty-cart">Your bag is empty.</p>';
  const sub=document.getElementById("checkoutSubtotal"),ship=document.getElementById("checkoutDelivery"),total=document.getElementById("checkoutGrandTotal");
- if(sub)sub.textContent=money(subtotal);if(ship)ship.textContent=money(delivery);if(total)total.textContent=money(subtotal+delivery);
+ if(sub)sub.textContent=money(subtotal);if(ship)ship.textContent=deliveryLabel;if(total)total.textContent=items.length?"To be confirmed":money(0);
 }
 function renderCart(){
  const items=[...cart.values()];
