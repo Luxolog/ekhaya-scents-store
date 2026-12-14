@@ -42,7 +42,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const items = rawItems.map(i => ({
     slug: typeof (i.slug ?? i.id) === "string" ? String(i.slug ?? i.id) : "",
-    size: typeof i.size === "string" && i.size ? i.size : null,
+    size_label: typeof i.size === "string" && i.size ? i.size : null,
     quantity: Number(i.quantity)
   }));
   if (items.some(i => !/^[a-z0-9-]{1,100}$/.test(i.slug) || !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 20)) {
