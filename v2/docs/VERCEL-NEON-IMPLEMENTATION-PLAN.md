@@ -1,0 +1,123 @@
+# Ekhaya Scents — Vercel + Neon implementation plan
+
+**Status:** Milestone 1 foundation in progress  
+**Repository:** `Luxolog/ekhaya-scents-store`  
+**Working branch:** `m1-vercel-neon`  
+**Baseline:** `ekhaya-platform-v2` at `7d6d16e11a6685b208e3605b3a066c6aadb2b8e4`  
+**Deployment policy:** No preview or production deployment without the owner's explicit approval.
+
+## 1. Approved architecture
+
+- **Frontend hosting:** Vercel. The V2 storefront under `v2/` is the starting point.
+- **Application API:** Vercel Node.js/TypeScript serverless functions under the V2 application root. The existing PHP implementation remains preserved as the behavioural reference until each endpoint is ported and verified.
+- **Database:** A dedicated Ekhaya Scents Neon PostgreSQL project. Production and staging are separate branches.
+- **DNS and edge security:** Cloudflare for DNS, TLS/SSL, WAF and carefully scoped caching. No DNS changes are part of this milestone.
+- **Payments:** PayFast Sandbox during development. Live payment credentials and activation remain disabled until the payment and order-state release gates pass.
+- **Email:** Preserve the Ekhaya Scents sender identity already documented in V2 (`hello@ekhayascents.co.za`). Configure authenticated server-side email using protected Vercel environment variables; do not rely on PHP `mail()` or browser-supplied sender details.
+
+## 2. Preservation and deployment safeguards
+
+- The working branch was created from the V2 branch, not from the divergent legacy `main` branch.
+- Preserve `main`, `ekhaya-platform-v2`, and `backup/ekhaya-platform-v2-2026-11-26` unchanged.
+- Do not merge the legacy `main` branch into V2.
+- Do not push implementation commits to `main` or `ekhaya-platform-v2`: their existing GitHub Pages workflows can publish on pushes to those branches.
+- Work on `m1-vercel-neon` and later review changes through a pull request.
+- The new Vercel project is intentionally not connected to Git and has no deployment. Do not connect a repository or trigger a deployment until the owner approves.
+- The Neon project is dedicated to Ekhaya Scents. Do not reuse any other Ekhaya project's database.
+- Do not import the MySQL schema into PostgreSQL or run a production migration as part of this audit.
+
+## 3. Infrastructure provisioned
+
+- Vercel project: `ekhaya-scents-store`. Created without a Git repository connection; no deployment exists.
+- Neon project: `ekhaya-scents`, PostgreSQL 17, Frankfurt region.
+- Neon branches: `production` and `staging`. The staging branch was created without a compute endpoint; no application schema has been applied.
+- Cloudflare: account-level DNS/WAF settings have not been inspected or changed. The Cloudflare account is not available through the current connected tools.
+
+## 4. Repository audit findings
+
+### Existing V2 work to preserve
+
+V2 contains:
+- A refreshed storefront with Origin Signature, Origin Inspired, home/car fragrance, perfume supplies and starter-kit sections.
+- Product catalogue, product detail and guest checkout interfaces.
+- Customer registration, email verification, login, logout, password reset, profile, saved addresses and order history.
+- Reseller application with two paths: referral partner and stock-buying reseller.
+- Server-side approval checks and protected wholesale catalogue responses.
+- Referral code attribution at customer registration.
+- A referral dashboard with referral activity, commission ledger and payout history.
+- An embedded reseller administration area for application review and commission status/payout-reference recording.
+- Reseller stock-order requests, explicitly labelled as requests rather than payment or stock reservation.
+- Server-side checkout order creation and PayFast ITN handling.
+- Product/category API endpoints, newsletter capture and privacy/terms pages.
+- A MySQL migration toolkit and a documented WooCommerce backup inventory.
+
+### Gaps requiring implementation
+
+- The V2 API is PHP/PDO and its database layer uses a MySQL DSN. The schema uses MySQL-specific types and syntax (including InnoDB, AUTO_INCREMENT, ENUM, ON UPDATE, MySQL JSON functions and MySQL upsert syntax). It is not a drop-in Neon/PostgreSQL backend.
+- The API must be ported to Vercel Node.js/TypeScript and the schema/migrations must be deliberately converted to PostgreSQL. Keep the current PHP code as a reference until endpoint parity is proven.
+- Existing authentication uses PHP sessions and session-backed CSRF. Replace this with a Vercel-compatible secure session/cookie and CSRF design; do not depend on local filesystem session persistence.
+- Existing mail delivery uses PHP `mail()`. Replace it with authenticated server-side SMTP or an email provider API.
+- The reseller commission ledger and admin status transitions exist, but the inspected order/PayFast flow does not automatically create the qualifying commission, first-purchase bonus, recruitment reward or refund reversal entries. A reliable, idempotent ledger engine is still required.
+- Referral attribution is captured during registration, but qualifying paid-order conversion and reward generation must be completed.
+- Stock-buyer reseller orders are requests for manual review; they do not collect payment, reserve inventory or complete fulfilment.
+- The reseller administration interface is limited to reseller applications and commission review. A complete owner dashboard for sales, orders, products, customers, inventory, partners, marketing and finance remains to be built.
+- Checkout currently contains hard-coded product/price rules. Production pricing, variants, availability and reseller price rules must come from a controlled server-side catalogue and be reconciled with the approved SKU list.
+- PayFast ITN, amount/currency checks, duplicate notifications, order-state transitions, refunds and commission reversals need formal idempotency and end-to-end verification.
+- The migration inventory is based on a 14 November 2026 backup snapshot. A fresh source export and final delta are required before cutover; historical customer consent, order history, HPOS records, reseller ledgers and rewards must be reconciled.
+
+## 5. Milestone plan
+
+### Milestone 1 — Audit and foundation
+1. Preserve the V2 and recovery baselines.
+2. Record the current feature inventory and known gaps.
+3. Provision isolated Vercel and Neon resources without deploying.
+4. Define the Node.js/TypeScript API boundary and PostgreSQL migration strategy.
+5. Inventory required environment variables, sender identity, PayFast Sandbox settings and Cloudflare DNS requirements.
+6. Establish branch/CI rules so development work cannot accidentally publish the existing GitHub Pages site.
+7. Prepare a reviewed PostgreSQL schema and migration plan. Do not apply it until reviewed.
+
+**Exit criteria:** architecture and data model reviewed; staging and production database separation confirmed; no legacy data overwritten; no deployment triggered.
+
+### Milestone 2 — Vercel API and PostgreSQL foundation
+1. Add the Node.js/TypeScript API and Neon connection layer.
+2. Convert the V2 schema to PostgreSQL with explicit migrations and constraints.
+3. Implement secure sessions, CSRF, rate limits, role checks and audit logging.
+4. Add environment validation and server-side email integration.
+5. Add CI checks without a deployment step.
+
+### Milestone 3 — Storefront, catalogue and checkout
+1. Move product and variant pricing to the database.
+2. Implement cart validation, shipping calculation and immutable order snapshots.
+3. Port PayFast Sandbox checkout and ITN verification.
+4. Make payment notifications idempotent and prevent browser return pages from marking orders paid.
+5. Implement order, fulfilment, cancellation and refund state transitions.
+
+### Milestone 4 — Production reseller programme
+1. Separate referral partners from stock-buying resellers.
+2. Build approved reseller profile, tracked link/code and customer attribution.
+3. Implement verified paid-order commission calculations and referral rewards.
+4. Add refund/cancellation reversals and duplicate-prevention keys.
+5. Add stock-buyer pricing, order requests, payment confirmation, stock reservation and fulfilment.
+6. Add reseller statements and auditable EFT payout workflow.
+
+### Milestone 5 — Owner dashboard and partner operations
+1. Build owner overview and role-protected administration.
+2. Add order, customer, product, inventory, reseller, commission, payout and marketing management.
+3. Add sales, revenue, margin and product/reseller performance reports.
+4. Add partner/POS workflows only where supported by confirmed business rules.
+
+### Milestone 6 — Migration, acceptance and controlled cutover
+1. Restore the latest source backup into an isolated read-only MySQL staging database.
+2. Map products, variations, media, customers, HPOS orders, coupons, refunds, consent, reseller accounts, commission ledger and rewards.
+3. Reconcile counts, totals, balances and source IDs before importing.
+4. Run security, payment, email, reseller, mobile/browser, backup/restore and rollback checks.
+5. Obtain explicit owner approval before any preview or production deployment, DNS cutover or live-payment activation.
+
+## 6. Release gates
+
+- No production DNS change before cutover approval.
+- No preview or production deployment without explicit owner approval.
+- No live PayFast mode until Sandbox success, failure, cancellation, duplicate ITN, signature, amount and currency checks pass.
+- No commission becomes payable until its source order is verified paid and the configured fulfilment rule is satisfied.
+- No marketing email is sent without recorded eligible consent; unknown consent remains non-marketable.
+- No customer, order, reseller, commission or reward history is discarded during migration.
