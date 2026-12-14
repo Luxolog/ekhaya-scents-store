@@ -57,7 +57,7 @@ V2 contains:
 - The API must be ported to Vercel Node.js/TypeScript and the schema/migrations must be deliberately converted to PostgreSQL. Keep the current PHP code as a reference until endpoint parity is proven.
 - Existing authentication uses PHP sessions and session-backed CSRF. Replace this with a Vercel-compatible secure session/cookie and CSRF design; do not depend on local filesystem session persistence.
 - Existing mail delivery uses PHP `mail()`. Replace it with authenticated server-side SMTP or an email provider API.
-- The reseller commission ledger and admin status transitions exist, but the inspected order/PayFast flow does not automatically create the qualifying commission, first-purchase bonus, recruitment reward or refund reversal entries. A reliable, idempotent ledger engine is still required.
+- The reseller commission ledger and admin status transitions exist, but the inspected order/PayFast flow does not automatically create the approved referral commission or refund-reversal entries. A reliable, idempotent ledger engine is still required. Older first-purchase/recruitment bonus entry types must not be newly generated under the latest approved rules.
 - Referral attribution is captured during registration, but qualifying paid-order conversion and reward generation must be completed.
 - Stock-buyer reseller orders are requests for manual review; they do not collect payment, reserve inventory or complete fulfilment.
 - The reseller administration interface is limited to reseller applications and commission review. A complete owner dashboard for sales, orders, products, customers, inventory, partners, marketing and finance remains to be built.
@@ -111,7 +111,7 @@ The current V2 code and migration inventory contain older examples/rules (includ
 ### Milestone 4 — Production reseller programme
 1. Separate referral partners from stock-buying resellers.
 2. Build approved reseller profile, tracked link/code and customer attribution.
-3. Implement verified paid-order commission calculations and referral rewards.
+3. Implement verified paid-order referral commission calculations using R10 per complete R50 of eligible merchandise spend.
 4. Add refund/cancellation reversals and duplicate-prevention keys.
 5. Add stock-buyer pricing, order requests, payment confirmation, stock reservation and fulfilment.
 6. Add reseller statements and auditable EFT payout workflow.
