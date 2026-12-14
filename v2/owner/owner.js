@@ -1,0 +1,15 @@
+const API="/api";const $=id=>document.getElementById(id);
+async function call(path,method="GET",data){const r=await fetch(API+path,{method,credentials:"include",headers:{"Content-Type":"application/json"},...(data?{body:JSON.stringify(data)}:{})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||"Request failed");return d;}
+const zar=c=>"R"+(Number(c||0)/100).toFixed(2);
+async function load(){
+ const [overview,shipping,orders,resellers]=await Promise.all([call("/owner/overview"),call("/owner/shipping-methods"),call("/owner/orders"),call("/owner/resellers")]);
+ const m=overview.overview;
+ $("metrics").innerHTML=Object.entries(m).map(([k,v])=>'<div class="metric"><strong>'+((k.endsWith("_cents"))?zar(v):Number(v).toLocaleString("en-ZA"))+'</strong><span>'+k.replaceAll("_"," ")+'</span></div>').join("");
+ $("shippingMethods").innerHTML=shipping.methods.map(x=>'<div class="admin-row">'+x.label+' · '+x.service_type+' · '+zar(x.amount_cents)+' · '+x.code+'</div>').join("")||"No active shipping methods.";
+ $("orders").innerHTML=orders.orders.map(o=>'<div class="admin-row"><strong>'+o.order_number+'</strong> · '+o.customer_name+' · '+o.status+' · '+zar(o.total_cents)+'<p class="admin-muted">'+o.customer_email+' · '+new Date(o.created_at).toLocaleString()+'</p><p>'+o.items.map(i=>i.name+' × '+i.quantity).join(", ")+'</p>'+(["paid","processing","fulfilled"].includes(o.status)?'<button class="button button-outline" data-fulfil="'+o.id+'">Mark fulfilled</button>':"")+'</div>').join("")||"No orders yet.";
+ $("resellers").innerHTML=resellers.resellers.map(r=>'<div class="admin-row"><strong>'+r.business_name+'</strong> · '+r.status+'<p>'+r.first_name+' '+r.last_name+' · '+r.email+' · '+(r.phone||"")+'</p>'+(r.status==="pending"?'<button class="button button-gold" data-reseller="'+r.id+'" data-status="approved">Approve</button> <button class="button button-outline" data-reseller="'+r.id+'" data-status="rejected">Reject</button>':"")+'</div>').join("")||"No applications.";
+}
+$("shippingForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f).entries());d.is_active=f.elements.is_active.checked;try{await call("/owner/shipping-methods","POST",d);$("adminStatus").textContent="Shipping method saved.";await load();}catch(err){$("adminStatus").textContent=err.message;}});
+document.addEventListener("click",async e=>{const f=e.target.closest("[data-fulfil]");if(f){try{await call("/owner/orders/fulfil","POST",{order_id:Number(f.dataset.fulfil)});$("adminStatus").textContent="Order fulfilment recorded.";await load();}catch(err){$("adminStatus").textContent=err.message;}}
+const r=e.target.closest("[data-reseller]");if(r){try{await call("/owner/resellers/decision","POST",{reseller_id:Number(r.dataset.reseller),status:r.dataset.status});$("adminStatus").textContent="Reseller application updated.";await load();}catch(err){$("adminStatus").textContent=err.message;}}});
+load().catch(e=>{$("adminStatus").textContent=e.message;});
