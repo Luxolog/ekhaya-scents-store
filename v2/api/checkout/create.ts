@@ -26,6 +26,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const last = typeof body.last_name === "string" ? body.last_name.trim() : "";
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
   const shippingCode = typeof body.shipping_method === "string" ? body.shipping_method.trim() : "";
+  const referralCode = typeof body.referral_code === "string" ? body.referral_code.trim().toUpperCase() : "";
   const address = {
     address_line1: typeof body.address_1 === "string" ? body.address_1.trim() : "",
     address_line2: typeof body.address_2 === "string" ? body.address_2.trim() : "",
@@ -57,6 +58,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       FROM store_shipping_methods WHERE code=${shippingCode} AND is_active=TRUE LIMIT 1`;
     if (!shippingRows.length) return res.status(400).json({ok:false,error:"shipping_method_unavailable"});
     const method = shippingRows[0];
+    if (referralCode && !customerId) return res.status(400).json({ok:false,error:"sign_in_to_use_referral_code"});
+    if (referralCode) {
+      const partners = await sql`SELECT id FROM store_referral_partners WHERE referral_code=${referralCode} AND status='approved' AND customer_id<>${customerId} LIMIT 1`;
+      if (!partners.length) return res.status(400).json({ok:false,error:"referral_code_invalid"});
+    }
     const itemJson = JSON.stringify(items);
     const orderNumber = "EKH-" + Date.now().toString(36).toUpperCase() + "-" + randomBytes(3).toString("hex").toUpperCase();
     const paymentId = "EKH" + randomBytes(12).toString("hex").toUpperCase();
@@ -87,10 +93,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ) AS ok
       ), new_order AS (
         INSERT INTO store_orders
-          (order_number,customer_id,customer_email,customer_name,customer_phone,subtotal_cents,shipping_cents,total_cents,shipping_snapshot,billing_snapshot)
+          (order_number,customer_id,customer_email,customer_name,customer_phone,subtotal_cents,shipping_cents,total_cents,shipping_snapshot,billing_snapshot,referral_code)
         SELECT ${orderNumber},${customerId},${email},${first+" "+last},${phone},v.subtotal,${Number(method.amount_cents)},v.subtotal+${Number(method.amount_cents)},
           ${JSON.stringify({code:method.code,label:method.label,service_type:method.service_type,amount_cents:method.amount_cents,estimated_min_days:method.estimated_min_days,estimated_max_days:method.estimated_max_days})}::jsonb,
-          ${JSON.stringify(address)}::jsonb
+          ${JSON.stringify(address)}::jsonb,${referralCode || null}
         FROM valid v CROSS JOIN stock_ok s
         WHERE v.count=${items.length} AND s.ok AND v.subtotal>0
         RETURNING id,order_number,total_cents
