@@ -34,7 +34,7 @@ export default async function handler(req: any, res: any) {
           variants: []
         });
       }
-      if (row.size_label) {
+      if (row.price_zar !== null && row.price_zar !== undefined) {
         products.get(row.slug).variants.push({
           size: row.size_label,
           price: Number(row.price_zar),
