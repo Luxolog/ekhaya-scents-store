@@ -109,7 +109,7 @@ Use the black-and-gold treatment for the core premium storefront and the ivory/e
 - Customer registration and login, email verification, password reset and account settings.
 - Customer dashboard with current/past orders, order status and shipment tracking.
 - Customer rewards balance, transaction history and eligible reward redemption at checkout.
-- The supplied loyalty poster advertises **5% back on every purchase** and says rewards can be redeemed towards eligible perfume purchases. Implement the reward ledger and redemption restrictions server-side; do not treat a browser-calculated balance as authoritative.
+- The supplied loyalty poster advertises **5% back on every purchase** and says rewards can be redeemed towards eligible perfume purchases. Credit 5% of each completed purchase to the customer's rewards ledger, then enforce eligible perfume-only redemption server-side; do not treat a browser-calculated balance as authoritative.
 - The reference also describes exclusive offers and special rewards. These must respect customer consent and marketing preferences.
 
 ### Referral partner programme
