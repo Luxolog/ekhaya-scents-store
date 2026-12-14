@@ -14,7 +14,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const role=await sql`SELECT role FROM store_admin_users WHERE customer_id=${session.customer_id} AND status='active' LIMIT 1`;
     if(!role.length||role[0].role!=="owner")return res.status(403).json({ok:false,error:"owner_access_required"});
     const orders=await sql`UPDATE store_orders SET status='fulfilled',fulfilled_at=COALESCE(fulfilled_at,NOW()),updated_at=NOW()
-      WHERE id=${orderId} AND status IN ('paid','processing') RETURNING id,customer_id,subtotal_cents,discount_cents`;
+      WHERE id=${orderId} AND status IN ('paid','processing','fulfilled') RETURNING id,customer_id,subtotal_cents,discount_cents`;
     if(!orders.length)return res.status(409).json({ok:false,error:"order_not_ready_for_fulfilment"});
     const order=orders[0];
     if(order.customer_id){
