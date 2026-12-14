@@ -363,3 +363,25 @@ footer>div a{font-size:10px}
  footer{display:flex;align-items:flex-start;flex-direction:column;gap:14px}
  footer>div{flex-direction:column;gap:9px}
 }
+
+/* Homepage business overview and dropdown navigation */
+.nav-dropdown{position:relative;display:flex;align-items:center}
+.nav-dropdown>button{border:0;background:transparent;color:inherit;font:inherit;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;padding:12px 0}
+.nav-dropdown>button span{color:#a98951;margin-left:5px}
+.nav-dropdown-menu{display:none;position:absolute;top:100%;left:-18px;min-width:230px;padding:9px;background:#fffdf8;border:1px solid #e5ddce;box-shadow:0 16px 35px #16120c1a;z-index:50}
+.nav-dropdown:hover .nav-dropdown-menu,.nav-dropdown:focus-within .nav-dropdown-menu{display:grid}
+.nav-dropdown-menu a{display:block;padding:12px 13px;font-size:10px!important;letter-spacing:.7px!important;text-transform:none!important;white-space:nowrap}
+.nav-dropdown-menu a:hover{background:#f1ebdf}
+.home-explainer{padding:76px 8vw 82px;background:#f9f6ef}
+.home-explainer-heading{max-width:700px;margin:0 auto 36px;text-align:center}
+.home-explainer-heading h2{font:500 clamp(34px,4.2vw,54px)/1.12 "Playfair Display",serif;margin:14px 0}
+.home-explainer-heading>p:last-child{font-size:13px;line-height:1.8;color:#746d61;max-width:620px;margin:0 auto}
+.home-explainer-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1180px;margin:0 auto}
+.home-explainer-grid>a{background:#fffdf8;border:1px solid #e8e0d2;padding:25px;min-height:205px;display:flex;flex-direction:column;transition:transform .2s,border-color .2s}
+.home-explainer-grid>a:hover{transform:translateY(-3px);border-color:#c6a66a}
+.home-explainer-grid>a>span{font-size:8px;letter-spacing:1.6px;color:#a0834e}
+.home-explainer-grid h3{font:500 22px "Playfair Display",serif;margin:22px 0 8px}
+.home-explainer-grid p{font-size:11px;line-height:1.7;color:#756e63;margin:0 0 18px}
+.home-explainer-grid b{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#8b6e3e;margin-top:auto}
+@media(max-width:850px){.home-explainer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.nav-dropdown{display:block}.nav-dropdown>button{padding:10px 0}.nav-dropdown-menu{position:static;box-shadow:none;border:0;border-left:1px solid #d9c9a8;margin:4px 0 8px 10px;padding:0 0 0 8px}.nav-dropdown:hover .nav-dropdown-menu{display:grid}.home-explainer{padding:48px 6vw}.home-explainer-grid{grid-template-columns:1fr}.home-explainer-grid>a{min-height:170px}}
