@@ -99,11 +99,14 @@ function renderProducts(){
 function renderCheckoutSummary(){
  const items=[...cart.values()];
  const subtotal=items.reduce((sum,item)=>sum+item.price*item.qty,0);
- const deliveryLabel=items.length?"Calculated at checkout":money(0);
+ const shippingSelect=document.getElementById("shippingMethod");
+ const selectedShipping=shippingSelect?.selectedOptions?.[0];
+ const delivery=items.length&&selectedShipping?.dataset.amount?Number(selectedShipping.dataset.amount)/100:null;
+ const deliveryLabel=items.length?(delivery===null?"Choose delivery option":money(delivery)):money(0);
  const rows=document.getElementById("checkoutSummaryItems");
  if(rows) rows.innerHTML=items.length?items.map(item=>'<div class="checkout-summary-item"><span>'+item.name+(item.size?' · '+item.size:'')+' × '+item.qty+'</span><strong>'+money(item.price*item.qty)+'</strong></div>').join(""):'<p class="empty-cart">Your bag is empty.</p>';
  const sub=document.getElementById("checkoutSubtotal"),ship=document.getElementById("checkoutDelivery"),total=document.getElementById("checkoutGrandTotal");
- if(sub)sub.textContent=money(subtotal);if(ship)ship.textContent=deliveryLabel;if(total)total.textContent=items.length?"To be confirmed":money(0);
+ if(sub)sub.textContent=money(subtotal);if(ship)ship.textContent=deliveryLabel;if(total)total.textContent=items.length&&delivery!==null?money(subtotal+delivery):items.length?"To be confirmed":money(0);
 }
 function renderCart(){
  const items=[...cart.values()];
@@ -146,6 +149,20 @@ document.getElementById("cartTrigger").addEventListener("click",openCart);docume
 document.getElementById("menuToggle").addEventListener("click",()=>{const nav=document.getElementById("mainNav");const open=nav.classList.toggle("open");document.getElementById("menuToggle").setAttribute("aria-expanded",String(open));});
 document.querySelectorAll("#mainNav a").forEach(a=>a.addEventListener("click",()=>document.getElementById("mainNav").classList.remove("open")));
 
+async function loadShippingMethods(){
+ const select=document.getElementById("shippingMethod");
+ if(!select)return;
+ try{
+  const response=await fetch(API_BASE+"/owner/shipping-methods",{headers:{Accept:"application/json"}});
+  const payload=await response.json();
+  if(!response.ok||!payload.ok||!Array.isArray(payload.methods))throw new Error("Shipping options unavailable");
+  select.innerHTML='<option value="">Choose an available option</option>'+payload.methods.map(method=>'<option value="'+String(method.code).replace(/[^a-z0-9_-]/gi,"")+'" data-amount="'+Number(method.amount_cents)+'">'+String(method.label)+' — '+money(Number(method.amount_cents)/100)+'</option>').join("");
+  select.addEventListener("change",renderCheckoutSummary);
+ }catch(error){
+  select.innerHTML='<option value="">Delivery options are not configured</option>';
+ }
+}
+loadShippingMethods();
 const checkoutPanel=document.getElementById("checkoutPanel");
 const checkoutForm=document.getElementById("checkoutForm");
 function closeCheckout(){checkoutPanel.classList.remove("open");checkoutPanel.setAttribute("aria-hidden","true");}
