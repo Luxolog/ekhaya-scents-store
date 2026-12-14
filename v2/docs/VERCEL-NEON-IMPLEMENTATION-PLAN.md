@@ -30,7 +30,7 @@
 
 - Vercel project: `ekhaya-scents-store`. Root directory set to `v2`, preview deployments disabled and Serverless Function region initially set to Cape Town (`cpt1`). Created without a Git repository connection; no deployment exists.
 - Neon project: `ekhaya-scents`, PostgreSQL 17, Frankfurt region. Benchmark the Vercel `cpt1` to Neon Frankfurt connection before release; consider colocating functions in Frankfurt (`fra1`) if database round-trip latency is excessive.
-- Neon branches: `production` and `staging`. The staging branch was created without a compute endpoint; no application schema has been applied.
+- Neon branches: `production` and `staging`. The staging branch was created without a compute endpoint; the production compute was manually suspended after provisioning to avoid idle compute use. No application schema has been applied.
 - Cloudflare: account-level DNS/WAF settings have not been inspected or changed. The Cloudflare account is not available through the current connected tools.
 
 ## 4. Repository audit findings
