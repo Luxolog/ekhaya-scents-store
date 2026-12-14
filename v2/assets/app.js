@@ -113,7 +113,7 @@ function renderCart(){
  renderCheckoutSummary();
  document.getElementById("cartCount").textContent=items.reduce((s,p)=>s+p.qty,0);
  document.getElementById("cartSubtotal").textContent=money(items.reduce((s,p)=>s+p.price*p.qty,0));
- const checkout=document.getElementById("checkoutButton"); if(checkout){const hasShipping=Boolean(document.querySelector("#shippingMethod option[value]:not([value=\\\"\\\"])"));checkout.disabled=!items.length||!hasShipping;checkout.textContent=items.length?"Continue to checkout":"Your bag is empty";}
+ const checkout=document.getElementById("checkoutButton"); if(checkout){const shippingSelect=document.getElementById("shippingMethod");const hasShipping=Boolean(shippingSelect&&shippingSelect.options.length>1);checkout.disabled=!items.length||!hasShipping;checkout.textContent=items.length?"Continue to checkout":"Your bag is empty";}
  document.getElementById("cartItems").innerHTML=items.length?items.map(p=>`<div class="cart-line"><span>${p.name}${p.size?" · "+p.size:""} × ${p.qty}</span><span>${money(p.price*p.qty)} <button data-remove="${p.key}" aria-label="Remove ${p.name}">×</button></span></div>`).join(""):'<p class="empty-cart">Your bag is waiting for something special.</p>';
 }
 document.addEventListener("change",e=>{
