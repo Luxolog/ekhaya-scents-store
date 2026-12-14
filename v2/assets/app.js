@@ -58,9 +58,37 @@ const API_BASE = new URL("api", document.baseURI).pathname.replace(/\/$/, "");
 const money = n => new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR",maximumFractionDigits:0}).format(n);
 function card(p){
  const isPerfume=Boolean(p.kind), sizes=isPerfume?Object.keys(sizePrices[p.kind]):[];
- const price=isPerfume?sizePrices[p.kind]["30ml"]:p.price;
- return `<article class="product-card"><div class="product-visual"><img class="product-photo" src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="image-fallback" hidden>${p.name}</span></div><div class="product-info"><div><h3>${p.name}</h3><p>${p.subtitle||""}</p>${isPerfume?`<label class="size-label" for="size-${p.id}">Choose size</label><select class="size-select" id="size-${p.id}" data-size-for="${p.id}">${sizes.map(s=>`<option value="${s}">${s} — ${money(sizePrices[p.kind][s])}</option>`).join("")}</select>`: ""}<button class="add-button" data-add="${p.id}">Add to bag +</button></div><strong class="product-price" data-price-for="${p.id}">${money(price)}</strong></div></article>`
+ const prices=p.prices||sizePrices[p.kind];
+ const price=isPerfume?(prices["30ml"]??Object.values(prices)[0]):p.price;
+ return `<article class="product-card"><div class="product-visual"><img class="product-photo" src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="image-fallback" hidden>${p.name}</span></div><div class="product-info"><div><h3>${p.name}</h3><p>${p.subtitle||""}</p>${isPerfume?`<label class="size-label" for="size-${p.id}">Choose size</label><select class="size-select" id="size-${p.id}" data-size-for="${p.id}">${sizes.map(s=>`<option value="${s}">${s} — ${money(prices[s])}</option>`).join("")}</select>`: ""}<button class="add-button" data-add="${p.id}">Add to bag +</button></div><strong class="product-price" data-price-for="${p.id}">${money(price)}</strong></div></article>`
 }
+
+async function hydrateCatalogueFromNeon(){
+ const response=await fetch(API_BASE+"/products",{headers:{Accept:"application/json"}});
+ if(!response.ok)throw new Error("Neon catalogue is not available");
+ const payload=await response.json();
+ if(!payload.ok||!Array.isArray(payload.products))throw new Error("Invalid catalogue response");
+ const signature=[],inspired=[],home=[];
+ for(const row of payload.products){
+  const prices=Object.fromEntries((row.variants||[]).map(v=>[v.size,v.price]));
+  const base={id:row.slug,name:row.name,subtitle:row.short_description||"",image:row.image_path||"",prices};
+  if(row.brand_line==="Origin Signature"){
+   signature.push({...base,kind:"origin",audience:/ubunono|ubulumko|ulonwabo|ubukhosi/i.test(row.slug)?"her":"him"});
+  }else if(row.brand_line==="Origin Inspired"){
+   inspired.push({...base,kind:"inspired",audience:/invictus/i.test(row.slug)?"him":"her"});
+  }else if(row.brand_line==="Home Fragrance"||row.brand_line==="Car Fragrance"){
+   home.push({...base,price:Number(Object.values(prices)[0]||0)});
+  }else if(row.slug==="professional-starter-kit"){
+   starterKitProducts[0]={...base,price:Number(Object.values(prices)[0]||1099)};
+   const kitPrice=document.querySelector(".kit-price strong");
+   if(kitPrice)kitPrice.textContent=money(starterKitProducts[0].price);
+  }
+ }
+ if(signature.length)signatureProducts.splice(0,signatureProducts.length,...signature);
+ if(inspired.length)inspiredProducts.splice(0,inspiredProducts.length,...inspired);
+ if(home.length)homeProducts.splice(0,homeProducts.length,...home);
+}
+
 function renderProducts(){
  const signatureFilter=document.querySelector('.filter.active[data-collection="signature"]')?.dataset.filter||"all";
  const inspiredFilter=document.querySelector('.filter.active[data-collection="inspired"]')?.dataset.filter||"all";
@@ -88,7 +116,7 @@ function renderCart(){
 document.addEventListener("change",e=>{
  const select=e.target.closest("[data-size-for]");if(!select)return;
  const product=[...signatureProducts,...inspiredProducts].find(p=>p.id===select.dataset.sizeFor);
- if(product){const price=sizePrices[product.kind][select.value];const display=document.querySelector(`[data-price-for="${product.id}"]`);if(display)display.textContent=money(price);}
+ if(product){const price=(product.prices||sizePrices[product.kind])[select.value];const display=document.querySelector(`[data-price-for="${product.id}"]`);if(display)display.textContent=money(price);}
 });
 document.addEventListener("click",e=>{
  const add=e.target.closest("[data-add]");
@@ -97,7 +125,7 @@ document.addEventListener("click",e=>{
   if(p){
    const selector=document.querySelector(`[data-size-for="${p.id}"]`);
    const size=selector?.value||null;
-   const price=p.kind?sizePrices[p.kind][size]:p.price;
+   const price=p.kind?(p.prices||sizePrices[p.kind])[size]:p.price;
    const key=p.id+(size?"-"+size:"");
    const current=cart.get(key)||{...p,key,size,price,qty:0};
    current.qty++;cart.set(key,current);renderCart();openCart();
@@ -141,4 +169,5 @@ checkoutForm.addEventListener("submit",async event=>{
 });
 
 document.getElementById("year").textContent=new Date().getFullYear();
-renderProducts();renderSupplyProducts();renderCart();
+renderSupplyProducts();renderCart();
+hydrateCatalogueFromNeon().then(renderProducts).catch(()=>renderProducts());
