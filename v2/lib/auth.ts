@@ -63,11 +63,14 @@ export async function requireCsrf(req: VercelRequest, session: any) {
 }
 
 export function sameOrigin(req: VercelRequest) {
-  const origin = req.headers.origin;
   const host = req.headers.host;
-  if (!origin || !host) return false;
-  try { return new URL(origin).host.toLowerCase() === host.toLowerCase(); }
-  catch { return false; }
+  const origin = req.headers.origin;
+  const referer = req.headers.referer;
+  if (!host) return false;
+  try {
+    const source = typeof origin === "string" ? origin : (typeof referer === "string" ? referer : "");
+    return Boolean(source) && new URL(source).host.toLowerCase() === host.toLowerCase();
+  } catch { return false; }
 }
 
 export function normaliseEmail(value: unknown) {
