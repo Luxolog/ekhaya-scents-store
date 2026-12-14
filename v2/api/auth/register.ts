@@ -31,7 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       console.error("[auth/register] email provider or STORE_PUBLIC_URL is not configured");
       return res.status(503).json({ok:false,error:"email_delivery_not_configured"});
     }
-    const verifyUrl = new URL("/account/verify",baseUrl);
+    const verifyUrl = new URL("/account/verify/",baseUrl);
     verifyUrl.searchParams.set("token",token);
     const mail = await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":`Bearer ${apiKey}`,"Content-Type":"application/json"},body:JSON.stringify({from,to:[email],subject:"Verify your Ekhaya Scents account",html:`<p>Hello ${firstName.replace(/[&<>"]/g,"")},</p><p>Please verify your email address to activate your Ekhaya Scents account.</p><p><a href="${verifyUrl.toString()}">Verify my email address</a></p><p>This link expires in 24 hours.</p>`})});
     if (!mail.ok) {
