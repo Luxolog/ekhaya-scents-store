@@ -81,7 +81,69 @@ These owner-approved rules take precedence over older backup/plugin snapshots an
 
 The current V2 code and migration inventory contain older examples/rules (including R50 bonus entry types and hard-coded wholesale catalogue prices). Treat those as legacy data to reconcile, not authority to override the latest approved rules.
 
-## 6. Milestone plan
+## 6. Owner-supplied visual and functional requirements
+
+The seven supplied Ekhaya Scents reference posters are the design and feature brief for the customer-facing store and its programme dashboards. Use them as the visual source of truth; do not substitute the Ekhaya Technologies palette or visual identity.
+
+### Brand colour direction
+
+Use a premium, warm fragrance identity:
+- **Near-black / espresso:** primary dark surfaces, navigation, hero panels and footer (reference approximation: `#17120F`).
+- **Metallic gold:** primary brand accent, key headings, borders, buttons and premium highlights (reference approximation: `#D6A83D`; use restrained gold gradients where appropriate).
+- **Warm ivory / cream:** page backgrounds, cards and content panels (reference approximation: `#F6F0E5`).
+- **Deep emerald green:** programme highlights, positive reward states and selected calls to action (reference approximation: `#063D2B`).
+- **White / charcoal:** maintain readable text contrast and clear dashboard hierarchy.
+
+Use the black-and-gold treatment for the core premium storefront and the ivory/emerald treatment for programme cards and account dashboards. Gold must remain an accent, not a substitute for readable body text. Ensure responsive layouts and accessible contrast on mobile and desktop.
+
+### Storefront and product merchandising
+
+- Retain the fragrance catalogue and add a prominent **Fragrance Supplies** category.
+- Add the **Professional Starter Kit** as a bundle product priced at **R1,099**, subject to stock and availability controls.
+- The reference kit contents are: 3 × 50ml pure fragrance oils (2 men's scents and 1 women's scent), 1 × 1L UV fragrance base, 10 × 30ml perfume bottles with spray atomisers, 10 × 10ml tester bottles, and 1 digital perfume-mixing guide (E-book).
+- Show bundle contents, quantities, digital-download delivery and product imagery clearly. The E-book should be delivered securely after the order is paid; do not expose a public file URL.
+- Keep bundle price and component availability under server-side catalogue/stock control.
+
+### Customer accounts and loyalty
+
+- Customer registration and login, email verification, password reset and account settings.
+- Customer dashboard with current/past orders, order status and shipment tracking.
+- Customer rewards balance, transaction history and eligible reward redemption at checkout.
+- The supplied loyalty poster advertises **5% back on every purchase** and says rewards can be redeemed towards eligible perfume purchases. Implement the reward ledger and redemption restrictions server-side; do not treat a browser-calculated balance as authoritative.
+- The reference also describes exclusive offers and special rewards. These must respect customer consent and marketing preferences.
+
+### Referral partner programme
+
+- A dedicated referral partner application, approval and sign-in flow, distinct from wholesale resellers.
+- Each approved partner receives a unique referral link/code that can be shared on WhatsApp, Facebook and other channels.
+- Track referred customers, qualifying orders, attributed merchandise sales, commission ledger, pending/approved/paid earnings, payout history and monthly reports.
+- Dashboard navigation should cover Dashboard, My Referrals, My Earnings/Commissions, My Orders, Marketing Tools and Account Settings.
+- The supplied posters show **R10 for every R50 spent** and also advertise **R50 on the first referral**. Preserve the R10-per-complete-R50 rule already recorded above. The exact trigger and eligibility conditions for the additional R50 first-referral bonus are not defined consistently by the posters; keep it as a configurable, disabled rule until the owner confirms whether it is a first referred customer's first qualifying paid order or the recruitment of a new partner. Do not silently pay it on both events.
+- The posters show referral activity and commissions in a dashboard; all totals must derive from the server-side ledger, not illustrative demo numbers.
+
+### Wholesale reseller programme
+
+- Keep wholesale/stock-buying resellers separate from referral partners, with separate application status, pricing access, orders and reporting.
+- Approved resellers see exclusive wholesale prices and can place stock orders.
+- The supplied reference advertises nationwide delivery at R70. Treat R70 as a displayed reference offer only until shipping policy is confirmed; actual delivery must use the current configured shipping rules and must not be hard-coded into every order.
+- The reseller area should show account approval, wholesale catalogue/pricing, stock orders, order history and relevant account settings.
+- Do not award referral commissions on a reseller's own wholesale purchases.
+
+### Owner/admin programme dashboard
+
+Provide a role-protected owner dashboard with a consolidated overview and separate operational sections for:
+- Customers and customer rewards.
+- Referral partners, referral attribution and referral activity.
+- Wholesale resellers and reseller applications.
+- Orders and fulfilment.
+- Commissions, adjustments, reversals and EFT payouts.
+- Loyalty reward liabilities and redemptions.
+- Products, bundles, categories and inventory.
+- Reports and account/settings administration.
+
+The reference dashboard navigation includes Dashboard, Referrals, Resellers, Commissions, Orders, Rewards, Reports and Settings. Include searchable records, status filters, date ranges, auditable adjustments and exportable reports. All financial figures must be derived from reconciled server-side records.
+
+## 7. Milestone plan
 
 ### Milestone 1 — Audit and foundation
 1. Preserve the V2 and recovery baselines.
@@ -129,7 +191,7 @@ The current V2 code and migration inventory contain older examples/rules (includ
 4. Run security, payment, email, reseller, mobile/browser, backup/restore and rollback checks.
 5. Obtain explicit owner approval before any preview or production deployment, DNS cutover or live-payment activation.
 
-## 7. Release gates
+## 8. Release gates
 
 - No production DNS change before cutover approval.
 - No preview or production deployment without explicit owner approval.
