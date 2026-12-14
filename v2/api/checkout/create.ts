@@ -67,6 +67,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         JOIN store_products p ON p.slug=x.slug AND p.is_active=TRUE
         JOIN store_product_variants v ON v.product_id=p.id AND v.is_active=TRUE
           AND ((x.size_label IS NULL AND v.size_label IS NULL) OR v.size_label=x.size_label)
+      ), locked AS MATERIALIZED (
+        SELECT v.id FROM store_product_variants v
+        JOIN requested r ON r.variant_id=v.id
+        FOR UPDATE OF v
       ), valid AS (
         SELECT COUNT(*)::int AS count,COALESCE(SUM((price_zar*100)::bigint*quantity),0)::bigint AS subtotal
         FROM requested
@@ -74,7 +78,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ), stock_ok AS (
         SELECT NOT EXISTS (
           SELECT 1 FROM requested r
-          WHERE r.stock_quantity IS NOT NULL AND
+          WHERE r.stock_quantity IS NOT NULL
+            AND EXISTS(SELECT 1 FROM locked l WHERE l.id=r.variant_id) AND
             r.stock_quantity - COALESCE((
               SELECT SUM(h.quantity)::int FROM store_inventory_reservations h
               WHERE h.variant_id=r.variant_id AND h.released_at IS NULL AND h.converted_at IS NULL AND h.expires_at>NOW()
