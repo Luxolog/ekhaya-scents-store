@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ekhaya Scents | Reseller Programme Prototype</title>
+<title>Reseller Programme | Ekhaya Scents</title><meta name="theme-color" content="#173d33"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
 <meta name="description" content="Ekhaya Scents reseller and referral programme prototype. Demo only; no real orders or payouts are processed.">
 <style>
 :root{--ink:#171613;--muted:#6d6a62;--paper:#f6f4ef;--card:#fffefa;--line:#e5e0d6;--gold:#b38b42;--gold-dark:#846323;--green:#28714e;--red:#9b3939;--shadow:0 14px 40px rgba(24,22,17,.06)}
@@ -12,10 +12,36 @@
 .reseller-qty{width:88px;max-width:100%;padding:9px;border:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink)}
 @media(max-width:520px){.reseller-qty{width:70px}}
 .reseller-qty{width:88px;max-width:100%;padding:9px;border:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink)}.cart-line{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.cart-line input{width:66px;padding:7px;border:1px solid var(--line)}.cart-line button{padding:6px 8px}.cart-line:last-child{border-bottom:0}@media(max-width:520px){.reseller-qty{width:70px}.cart-line{grid-template-columns:1fr auto}.cart-line .remove-line{grid-column:2}}
+
+:root{--ink:#183b32;--muted:#66766b;--paper:#fbf8f0;--card:#fffdf7;--line:#d8dfd2;--gold:#c66b4e;--gold-dark:#a95038;--green:#276b50;--red:#a94442;--shadow:0 14px 40px rgba(23,61,51,.07)}
+body{background:var(--paper);color:var(--ink);font-family:"DM Sans",Arial,sans-serif}
+.topbar{background:#173d33;color:#fbf8f0;padding:16px clamp(16px,5vw,70px);flex-wrap:wrap}
+.brand span{color:#e8a58c}
+.topnote{color:#f4d9cf;border-color:#b56a52}
+.reseller-nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.reseller-nav a{color:#f8f5ed;text-decoration:none;font-size:11px;letter-spacing:.06em}
+.reseller-nav a:hover{color:#f0ad92}
+.wrap{max-width:1200px}
+.eyebrow{color:#b65d43}
+.hero-mark{border:1px solid #d7e1d6;background:#e9f0e7;border-radius:4px}
+.notice{background:#f3e5dc;border-color:#c66b4e;color:#704331}
+.card{border:1px solid #d8dfd2;border-radius:4px;box-shadow:var(--shadow);background:#fffdf7}
+.pill{background:#e9f0e7;color:#245341;border-color:#cdddcf}
+.btn.gold,.button-gold{background:#c66b4e;color:#fff;border-color:#c66b4e}
+.btn.gold:hover,.button-gold:hover{background:#a95038}
+.btn.primary{background:#173d33;color:#fff}
+.metric,.rate,.admin-controls{background:#eef2e9;border-color:#d8dfd2}
+.code{background:#e9f0e7;color:#173d33;border-color:#cdddcf}
+.status.approved{background:#e2eee4;color:#276b50}
+table th{background:#eef2e9;color:#345447}
+table td{border-color:#e1e7dd}
+input{border-color:#d8dfd2;background:#fffefb;color:#183b32}
+.footer{color:#758177}
+@media(max-width:800px){.reseller-nav{width:100%;order:3;gap:12px}.topnote{margin-left:auto}}
 </style>
 </head>
 <body>
-<header class="topbar"><div class="brand">EKHAYA <span>SCENTS</span></div><div class="topnote">RESELLER PROGRAMME · PROTOTYPE</div></header>
+<header class="topbar"><a class="brand" href="index.html">EKHAYA <span>SCENTS</span></a><nav class="reseller-nav"><a href="index.html">Home</a><a href="perfumes.html">Perfumes</a><a href="perfume-supplies.html">Supplies</a><a href="wholesale-supply.html">Wholesale</a><a href="referral-program.html">Referrals</a><a href="account/">My Account</a></nav><div class="topnote">RESELLER PROGRAMME</div></header>
 <main class="wrap">
 <section class="hero"><div><div class="eyebrow">The Scent of Origin · Partner with us</div><h1>Sell more. We ship.<br>Earn together.</h1><p>A simple reseller programme for Ekhaya Scents. Share your link, we fulfil customer orders, and you earn fixed commissions. Refer a new reseller and earn a once-off reward when they qualify.</p></div><div class="hero-mark"><strong>R50</strong><small>proposed reseller referral reward</small></div></section>
 <div class="notice"><strong>DEMO MODE:</strong> This is a front-end prototype. The sample figures and actions are stored only in this browser for demonstration. It does not create real reseller accounts, track real orders, collect payment details or pay commissions.</div>
