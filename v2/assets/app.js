@@ -173,11 +173,9 @@ checkoutForm.addEventListener("submit",async event=>{
  const button=document.getElementById("payNowButton"),error=document.getElementById("checkoutError");
  button.disabled=true;button.textContent="Preparing secure payment…";error.textContent="";
  try{
-  const csrfResponse=await fetch(API_BASE+"/auth/csrf",{credentials:"include"});
-  const csrf=await csrfResponse.json();if(!csrfResponse.ok||!csrf.csrf_token)throw new Error("Checkout service is not available. Please try again later.");
   const formData=new FormData(checkoutForm),payload=Object.fromEntries(formData.entries());
   payload.items=[...cart.values()].map(item=>({id:item.id,size:item.size||"",quantity:item.qty}));
-  const response=await fetch(API_BASE+"/checkout/create",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf.csrf_token},body:JSON.stringify(payload)});
+  const response=await fetch(API_BASE+"/checkout/create",{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error==="application_not_configured"?"Checkout is not configured yet.":(result.error||"Could not create your order."));
   const payForm=document.createElement("form");payForm.method="POST";payForm.action=result.payment_url;
   Object.entries(result.payment_fields).forEach(([name,value])=>{const input=document.createElement("input");input.type="hidden";input.name=name;input.value=value;payForm.appendChild(input);});
