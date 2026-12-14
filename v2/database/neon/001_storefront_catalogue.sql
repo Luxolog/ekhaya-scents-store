@@ -101,3 +101,7 @@ JOIN (VALUES
   ('professional-starter-kit',1099.00)
 ) AS v(slug,price_zar) ON v.slug=p.slug
 ON CONFLICT (sku) DO UPDATE SET price_zar=EXCLUDED.price_zar, is_active=TRUE;
+
+UPDATE store_products
+SET description = 'Professional fragrance-making starter bundle. Includes 3 × 50ml pure fragrance oils (2 men’s scents and 1 women’s scent), 1 × 1L UV fragrance base, 10 × 30ml perfume bottles with spray atomisers, 10 × 10ml tester bottles, and 1 digital perfume-mixing guide (E-book). The digital guide is supplied securely after successful payment.'
+WHERE slug='professional-starter-kit';
