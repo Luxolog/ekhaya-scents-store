@@ -411,3 +411,46 @@ footer>div a{font-size:10px}
 .page-steps article>b{font:32px "Playfair Display",serif;color:#a0834e}
 .page-steps h3{font:500 21px "Playfair Display",serif;margin:16px 0 8px}
 @media(max-width:650px){.page-nav{gap:12px}.page-nav>a{font-size:8px}.page-hero{padding:65px 7vw}.page-content{padding:45px 6vw 60px}.page-feature-grid,.supplies-feature-grid,.page-steps{grid-template-columns:1fr}.page-feature-grid article{padding:24px}}
+
+
+/* Ekhaya Scents visual identity refresh — botanical, warm and contemporary */
+:root{--ink:#183b32;--black:#173d33;--gold:#c66b4e;--gold-light:#e8a58c;--cream:#fbf8f0;--paper:#f2f0e6;--muted:#66766b;--line:#d8dfd2;--sage:#dce7dc;--forest:#173d33;--terracotta:#c66b4e;--clay:#f1ded3}
+body{background:var(--cream);color:var(--ink)}
+.announcement{background:#173d33;color:#e9eee3}
+.site-header{background:rgba(251,248,240,.97);border-bottom-color:#dce4d9}
+.site-header nav a:hover,.text-link:hover{color:#c66b4e}
+.cart-trigger{border-color:#c9d6ca;color:#173d33}.cart-trigger span{color:#c66b4e}
+.hero,.minimal-hero{background:#173d33;color:#fbf8f0}
+.minimal-hero h1 em,.hero h1 em{color:#e7a18a;-webkit-text-fill-color:#e7a18a}
+.minimal-hero .hero-intro{color:#d5e1d6}
+.button-gold,.add-button{background:#c66b4e;border-color:#c66b4e;color:#fffaf5}
+.button-gold:hover,.add-button:hover{background:#a95038;border-color:#a95038}
+.hero-photo{background:#e4eadf}
+.home-explainer{background:#f4f2e9}
+.home-explainer-heading h2,.shop-intro h2,.section-heading h2,.home-copy h2{color:#173d33}
+.home-explainer-grid>a{background:#fffdf7;border:1px solid #d9e2d7;border-radius:3px}
+.home-explainer-grid>a:nth-child(3n+2){background:#e9f0e7}
+.home-explainer-grid>a:nth-child(3n){background:#f3e4dc}
+.home-explainer-grid>a>span,.home-explainer-grid b{color:#b65d43}
+.home-explainer-grid>a:hover{border-color:#c66b4e}
+.page-hero{background:#173d33;color:#fbf8f0}
+.page-hero h1 em{color:#e7a18a}
+.page-hero>p:not(.eyebrow){color:#d5e1d6}
+.page-feature-grid article,.page-steps article{background:#eef2e9;border-color:#d9e2d7}
+.page-feature-grid article:nth-child(even){background:#f4e7df}
+.page-feature-grid article>span,.page-feature-grid a,.page-steps article>b{color:#b65d43}
+.page-note{background:#edf2e9;border-left-color:#c66b4e}
+.product-visual{background:#edf1e8;border-color:#dfe6da}
+.home-section{background:#e7eee5}
+.starter-simple{background:#173d33;color:#fbf8f0}
+.starter-simple h2{color:#fbf8f0}.starter-simple p{color:#d5e1d6}
+.starter-simple img{background:#e9eee5}
+.starter-price{color:#f0ad92}
+.supplies-details{background:#f5f2e9}
+.nav-dropdown-menu{background:#fffdf7;border-color:#d9e2d7}
+.nav-dropdown-menu a:hover{background:#e9f0e7}
+footer{background:#173d33;color:#f8f5ed}
+footer a:hover{color:#f0ad92}
+.cart-drawer,.checkout-card{background:#fbf8f0}
+.checkout-card{border-color:#d8dfd2}
+@media(max-width:650px){.nav-dropdown-menu{border-left-color:#c66b4e}}
