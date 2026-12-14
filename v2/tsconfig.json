@@ -16,6 +16,7 @@
   },
   "include": [
     "api/**/*.ts",
-    "lib/**/*.ts"
+    "lib/**/*.ts",
+    "server/routes/**/*.ts"
   ]
 }

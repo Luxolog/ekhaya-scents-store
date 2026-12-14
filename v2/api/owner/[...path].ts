@@ -1,0 +1,25 @@
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+import owner_overview from "../../server/routes/owner/overview.js";
+import owner_shipping_methods from "../../server/routes/owner/shipping-methods.js";
+import owner_orders from "../../server/routes/owner/orders/index.js";
+import owner_orders_fulfil from "../../server/routes/owner/orders/fulfil.js";
+import owner_resellers from "../../server/routes/owner/resellers/index.js";
+import owner_resellers_decision from "../../server/routes/owner/resellers/decision.js";
+
+const routes: Record<string, (req: VercelRequest, res: VercelResponse) => unknown> = {
+  "overview": owner_overview,
+  "shipping-methods": owner_shipping_methods,
+  "orders": owner_orders,
+  "orders/fulfil": owner_orders_fulfil,
+  "resellers": owner_resellers,
+  "resellers/decision": owner_resellers_decision,
+};
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const raw = req.query.path;
+  const parts = Array.isArray(raw) ? raw : typeof raw === "string" ? [raw] : [];
+  const route = parts.join("/");
+  const target = routes[route];
+  if (!target) return res.status(404).json({ ok: false, error: "not_found" });
+  return target(req, res);
+}
