@@ -56,7 +56,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const verificationText=(await verification.text()).trim();
     if(!verification.ok||verificationText!=="VALID") return res.status(400).send("PayFast server validation failed");
     const sql=db();
-    const attempts=await sql`SELECT a.order_id,a.amount_cents,o.status AS order_status,o.customer_id
+    const attempts=await sql`SELECT a.order_id,a.amount_cents,o.status AS order_status,o.customer_id,o.referral_code
       FROM store_payment_attempts a JOIN store_orders o ON o.id=a.order_id
       WHERE a.merchant_payment_id=${paymentId} AND a.provider='payfast_sandbox' LIMIT 1`;
     if(!attempts.length) return res.status(404).send("Payment reference not found");
@@ -75,6 +75,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if(updated.length) {
         await sql`UPDATE store_payment_attempts SET status='complete',provider_payment_id=${providerPaymentId},updated_at=NOW()
           WHERE merchant_payment_id=${paymentId}`;
+        if (attempt.customer_id && attempt.referral_code) {
+          const partners = await sql`SELECT id FROM store_referral_partners WHERE referral_code=${attempt.referral_code} AND status='approved' AND customer_id<>${attempt.customer_id} LIMIT 1`;
+          if (partners.length) await sql`INSERT INTO store_referral_attributions(partner_id,customer_id,referral_code) VALUES(${partners[0].id},${attempt.customer_id},${attempt.referral_code}) ON CONFLICT(customer_id) DO NOTHING`;
+        }
         const holds=await sql`UPDATE store_inventory_reservations SET converted_at=NOW()
           WHERE order_id=${attempt.order_id} AND released_at IS NULL AND converted_at IS NULL RETURNING variant_id,quantity`;
         for(const hold of holds) {
