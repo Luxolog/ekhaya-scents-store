@@ -16,11 +16,11 @@ input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);backg
 .actions{display:flex;gap:8px;flex-wrap:wrap}.status{font-weight:bold;text-transform:uppercase;letter-spacing:1px;color:var(--forest)}
 @media(max-width:650px){main{margin:25px auto;padding:0 14px 40px}.panel{padding:17px}.grid{grid-template-columns:1fr}.table th,.table td{padding:9px 5px;font-size:11px}}
 </style></head><body>
-<header><a class="brand" href="/index.html">EKHAYA<small>SCENTS</small></a><a href="/index.html" style="color:#E8A58C;font-size:12px">RETURN TO STORE ↗</a></header>
+<header><a class="brand" href="./index.html">EKHAYA<small>SCENTS</small></a><a href="/index.html" style="color:#E8A58C;font-size:12px">RETURN TO STORE ↗</a></header>
 <main><p class="eyebrow">THE SCENT OF ORIGIN · PARTNER WITH US</p><h1 class="heading">Choose how you partner with Ekhaya.</h1>
 <p class="intro">There are two different ways to participate. Stock buyers purchase products from Ekhaya at approved wholesale prices and resell independently. Referral partners promote Ekhaya and earn commission on eligible customer purchases attributed to their link.</p>
 <div id="notice" class="notice" role="status">Sign in with your verified Ekhaya customer account to apply or manage your programme.</div>
-<section id="login" class="panel"><h2>Sign in</h2><form id="loginForm"><div class="grid"><div class="field"><label>Email address</label><input name="email" type="email" autocomplete="email" required></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div></div><button class="btn alt">Sign in</button></form><p class="muted">Need an account? <a href="/register.html">Create an account</a>. Verify your email before applying.</p></section>
+<section id="login" class="panel"><h2>Sign in</h2><form id="loginForm"><div class="grid"><div class="field"><label>Email address</label><input name="email" type="email" autocomplete="email" required></div><div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required></div></div><button class="btn alt">Sign in</button></form><p class="muted">Need an account? <a href="./register.html">Create an account</a>. Verify your email before applying.</p></section>
 <section id="portal" class="hidden">
 <div class="panel"><div class="grid"><div><h2>Your programmes</h2><p class="muted">Apply separately to each programme. Approval is required before benefits become available.</p></div><div><p class="small">SIGNED IN AS</p><strong id="signedEmail"></strong><button id="logout" class="btn" style="display:block;margin-top:12px">Sign out</button></div></div>
 <div id="applications"></div>
@@ -37,7 +37,7 @@ input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);backg
 let csrf='';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function api(path,method='GET',data=null){const o={method,credentials:'same-origin',headers:{Accept:'application/json'}};if(data){o.headers['Content-Type']='application/json';o.headers['X-CSRF-Token']=csrf;o.body=JSON.stringify(data)}const r=await fetch('/api'+path,o);const j=await r.json();if(!r.ok)throw Error(j.error||'request_failed');return j}
+async function api(path,method='GET',data=null){const o={method,credentials:'same-origin',headers:{Accept:'application/json'}};if(data){o.headers['Content-Type']='application/json';o.headers['X-CSRF-Token']=csrf;o.body=JSON.stringify(data)}const r=await fetch('api'+path,o);const j=await r.json();if(!r.ok)throw Error(j.error||'request_failed');return j}
 function message(s){$('#notice').textContent=s;$('#notice').classList.remove('hidden')}
 async function initCsrf(){csrf=(await api('/auth/csrf')).csrf_token}
 async function loadPortal(customer){$('#login').classList.add('hidden');$('#portal').classList.remove('hidden');$('#signedEmail').textContent=customer.email;
