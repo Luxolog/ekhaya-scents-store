@@ -1,6 +1,7 @@
 import type { VercelRequest,VercelResponse } from "@vercel/node";
 import { db } from "../../lib/db.js";
 import { getSession,sameOrigin } from "../../lib/auth.js";
+
 export default async function handler(req:VercelRequest,res:VercelResponse){
  if(req.method!=="GET"&&req.method!=="POST"){res.setHeader("Allow","GET, POST");return res.status(405).json({ok:false,error:"method_not_allowed"});}
  if(req.method==="POST"&&!sameOrigin(req))return res.status(403).json({ok:false,error:"origin_not_allowed"});
@@ -8,24 +9,46 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const session=await getSession(req);if(!session)return res.status(401).json({ok:false,error:"authentication_required"});
   const sql=db();
   if(req.method==="POST"){
+   const type=req.body?.programme_type;
    const business=typeof req.body?.business_name==="string"?req.body.business_name.trim():"";
    const registration=typeof req.body?.business_registration==="string"?req.body.business_registration.trim():"";
-   if(!business||business.length>160||registration.length>100)return res.status(400).json({ok:false,error:"valid_business_details_required"});
-   const rows=await sql`INSERT INTO store_wholesale_resellers(customer_id,business_name,business_registration,status)
-    SELECT ${session.customer_id},${business},${registration||null},'pending'
-    WHERE EXISTS(SELECT 1 FROM store_customers WHERE id=${session.customer_id} AND email_verified_at IS NOT NULL)
-    ON CONFLICT(customer_id) DO UPDATE SET business_name=EXCLUDED.business_name,business_registration=EXCLUDED.business_registration,updated_at=NOW()
-    WHERE store_wholesale_resellers.status IN ('rejected','pending')
-    RETURNING id,status,business_name,business_registration,created_at`;
-   if(!rows.length)return res.status(409).json({ok:false,error:"application_not_allowed_or_already_approved"});
-   return res.status(201).json({ok:true,reseller:rows[0]});
+   if(!["stock_buyer","referral_partner"].includes(type))return res.status(400).json({ok:false,error:"invalid_programme_type"});
+   if(type==="stock_buyer"&&(!business||business.length>160||registration.length>100))return res.status(400).json({ok:false,error:"valid_business_details_required"});
+   const verified=await sql`SELECT 1 FROM store_customers WHERE id=${session.customer_id} AND email_verified_at IS NOT NULL LIMIT 1`;
+   if(!verified.length)return res.status(403).json({ok:false,error:"verified_email_required"});
+   const rows=await sql`INSERT INTO store_reseller_programme_applications(customer_id,programme_type,business_name,business_registration,status)
+     VALUES(${session.customer_id},${type},${business||null},${registration||null},'pending')
+     ON CONFLICT(customer_id,programme_type) DO UPDATE SET
+       business_name=COALESCE(EXCLUDED.business_name,store_reseller_programme_applications.business_name),
+       business_registration=COALESCE(EXCLUDED.business_registration,store_reseller_programme_applications.business_registration),
+       updated_at=NOW()
+     WHERE store_reseller_programme_applications.status IN ('pending','rejected')
+     RETURNING id,programme_type,status,business_name,business_registration,created_at`;
+   if(!rows.length)return res.status(409).json({ok:false,error:"application_already_exists_or_not_reapplicable"});
+   if(type==="stock_buyer"){
+    await sql`INSERT INTO store_wholesale_resellers(customer_id,business_name,business_registration,status)
+      VALUES(${session.customer_id},${business},${registration||null},'pending')
+      ON CONFLICT(customer_id) DO UPDATE SET business_name=EXCLUDED.business_name,business_registration=EXCLUDED.business_registration,updated_at=NOW()
+      WHERE store_wholesale_resellers.status IN ('pending','rejected')`;
+   }else{
+    await sql`INSERT INTO store_referral_partners(customer_id,referral_code,status)
+      VALUES(${session.customer_id},'EKH'||upper(substr(md5(random()::text||clock_timestamp()::text),1,10)),'pending')
+      ON CONFLICT(customer_id) DO NOTHING`;
+   }
+   return res.status(201).json({ok:true,application:rows[0]});
   }
-  const rows=await sql`SELECT id,status,business_name,business_registration,approved_at,created_at
-    FROM store_wholesale_resellers WHERE customer_id=${session.customer_id} LIMIT 1`;
-  if(!rows.length)return res.status(404).json({ok:false,error:"reseller_application_not_found"});
-  const prices=await sql`SELECT v.sku,p.name AS product_name,v.size_label,w.price_cents
+  const rows=await sql`SELECT id,programme_type,status,business_name,business_registration,owner_note,reviewed_at,created_at
+    FROM store_reseller_programme_applications WHERE customer_id=${session.customer_id}
+    ORDER BY created_at DESC`;
+  let wholesale_prices:any[]=[];
+  const wholesale=await sql`SELECT id,status,business_name,business_registration,approved_at FROM store_wholesale_resellers WHERE customer_id=${session.customer_id} LIMIT 1`;
+  if(wholesale.length&&wholesale[0].status==="approved"){
+   wholesale_prices=await sql`SELECT v.sku,p.name AS product_name,v.size_label,w.price_cents
     FROM store_wholesale_prices w JOIN store_product_variants v ON v.id=w.variant_id
-    JOIN store_products p ON p.id=v.product_id WHERE w.reseller_id=${rows[0].id} ORDER BY p.sort_order,v.sort_order`;
-  return res.status(200).json({ok:true,reseller:rows[0],wholesale_prices:prices});
+    JOIN store_products p ON p.id=v.product_id WHERE w.reseller_id=${wholesale[0].id}
+    ORDER BY p.sort_order,v.sort_order`;
+  }
+  const partner=await sql`SELECT id,status,referral_code,approved_at FROM store_referral_partners WHERE customer_id=${session.customer_id} LIMIT 1`;
+  return res.status(200).json({ok:true,applications:rows,wholesale:wholesale[0]||null,wholesale_prices,referral_partner:partner[0]||null});
  }catch(error){console.error("[account/reseller]",error);return res.status(503).json({ok:false,error:"reseller_account_unavailable"});}
 }
