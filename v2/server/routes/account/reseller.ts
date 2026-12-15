@@ -31,9 +31,17 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
       ON CONFLICT(customer_id) DO UPDATE SET business_name=EXCLUDED.business_name,business_registration=EXCLUDED.business_registration,status='pending',approved_at=NULL,updated_at=NOW()
       WHERE store_wholesale_resellers.status IN ('pending','rejected')`;
    }else{
-    await sql`INSERT INTO store_referral_partners(customer_id,referral_code,status)
-      VALUES(${session.customer_id},'EKH'||upper(substr(md5(random()::text||clock_timestamp()::text),1,10)),'pending')
-      ON CONFLICT(customer_id) DO NOTHING`;
+    const sponsorCode=typeof req.body?.sponsor_code==='string'?req.body.sponsor_code.trim().toUpperCase().slice(0,40):'';
+    let sponsorId:number|null=null;
+    if(sponsorCode){
+     const sponsor=await sql`SELECT id FROM store_referral_partners WHERE referral_code=${sponsorCode} AND status='approved' AND customer_id<>${session.customer_id} LIMIT 1`;
+     if(!sponsor.length)return res.status(400).json({ok:false,error:'invalid_sponsor_code'});
+     sponsorId=Number(sponsor[0].id);
+    }
+    await sql`INSERT INTO store_referral_partners(customer_id,referral_code,status,recruited_by_partner_id)
+      VALUES(${session.customer_id},'EKH'||upper(substr(md5(random()::text||clock_timestamp()::text),1,10)),'pending',${sponsorId})
+      ON CONFLICT(customer_id) DO UPDATE SET recruited_by_partner_id=COALESCE(store_referral_partners.recruited_by_partner_id,EXCLUDED.recruited_by_partner_id),status=CASE WHEN store_referral_partners.status='rejected' THEN 'pending' ELSE store_referral_partners.status END,updated_at=NOW()
+      WHERE store_referral_partners.status IN ('pending','rejected') OR store_referral_partners.recruited_by_partner_id IS NULL`;
    }
    return res.status(201).json({ok:true,application:rows[0]});
   }
