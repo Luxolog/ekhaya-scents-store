@@ -13,7 +13,18 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   if(req.method==="GET"){
    const orders=await sql`SELECT id,request_number,status,subtotal_cents,customer_note,owner_note,created_at,updated_at
     FROM store_wholesale_order_requests WHERE reseller_id=${buyer[0].id} ORDER BY created_at DESC LIMIT 50`;
-   return res.status(200).json({ok:true,orders});
+   const items=await sql`SELECT i.id,i.request_id,i.quantity,i.quoted_unit_price_cents,i.unit_price_cents,i.line_total_cents,i.sku_snapshot,i.product_name_snapshot,i.variant_label_snapshot
+    FROM store_wholesale_order_request_items i JOIN store_wholesale_order_requests o ON o.id=i.request_id
+    WHERE o.reseller_id=${buyer[0].id} ORDER BY i.request_id DESC,i.id`;
+   return res.status(200).json({ok:true,orders,items});
+  }
+  if(req.body?.action==="accept_quote"){
+   const requestId=Number(req.body?.request_id);
+   if(!Number.isSafeInteger(requestId)||requestId<=0)return res.status(400).json({ok:false,error:"valid_request_id_required"});
+   const accepted=await sql`UPDATE store_wholesale_order_requests SET status='accepted',updated_at=NOW()
+    WHERE id=${requestId} AND reseller_id=${buyer[0].id} AND status='quoted' RETURNING id,request_number,status,subtotal_cents`;
+   if(!accepted.length)return res.status(409).json({ok:false,error:"quote_not_available_for_acceptance"});
+   return res.status(200).json({ok:true,order:accepted[0],message:"Quote accepted. Ekhaya will confirm the order before payment."});
   }
   const raw=req.body?.items;
   if(!Array.isArray(raw)||raw.length<1||raw.length>50)return res.status(400).json({ok:false,error:"one_to_fifty_items_required"});
