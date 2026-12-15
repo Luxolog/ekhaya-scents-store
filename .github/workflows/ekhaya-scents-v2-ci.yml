@@ -38,3 +38,5 @@ jobs:
         run: npm install --no-package-lock
       - name: Type-check serverless functions
         run: npm run check
+      - name: Validate reseller portal inline JavaScript
+        run: node scripts/check-inline-html.mjs reseller.html server/public/reseller.html reseller-program.html
