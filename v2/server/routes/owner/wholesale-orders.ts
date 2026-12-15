@@ -28,7 +28,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    const rows=await sql`WITH q AS (SELECT item_id,unit_price_cents FROM jsonb_to_recordset(${payload}::jsonb) AS x(item_id BIGINT,unit_price_cents BIGINT)),
     changed AS (UPDATE store_wholesale_order_request_items i SET quoted_unit_price_cents=q.unit_price_cents,unit_price_cents=q.unit_price_cents,line_total_cents=q.unit_price_cents*i.quantity
       FROM q WHERE i.id=q.item_id AND i.request_id=${id} RETURNING i.id),
-    totals AS (SELECT SUM(i.line_total_cents)::bigint AS subtotal FROM store_wholesale_order_request_items i WHERE i.request_id=${id}),
+    totals AS (SELECT SUM(q.unit_price_cents*i.quantity)::bigint AS subtotal FROM store_wholesale_order_request_items i JOIN q ON q.item_id=i.id WHERE i.request_id=${id}),
     updated AS (UPDATE store_wholesale_order_requests o SET status='quoted',subtotal_cents=t.subtotal,owner_note=${note},reviewed_by=${session.customer_id},reviewed_at=NOW(),updated_at=NOW()
       FROM totals t WHERE o.id=${id} AND o.status IN ('submitted','under_review','quoted') AND (SELECT COUNT(*) FROM changed)=(SELECT COUNT(*) FROM q) RETURNING o.id,o.request_number,o.status,o.subtotal_cents)
     SELECT * FROM updated`;
