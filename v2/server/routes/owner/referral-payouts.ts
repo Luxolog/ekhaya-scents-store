@@ -61,11 +61,21 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     VALUES('owner',${String(session.customer_id)},'referral_payout_batch_created','referral_payout_batch',${String(batch[0].id)},jsonb_build_object('payout_month',${month},'partner_count',${Number(items[0].partner_count)},'total_cents',${Number(items[0].total_cents)}))`;
    return res.status(201).json({ok:true,batch:batch[0],partner_count:Number(items[0].partner_count),total_cents:Number(items[0].total_cents),message:"Batch created for manual review. No EFT payment has been sent."});
   }
+  if(action==="approve_batch"){
+   const id=Number(req.body?.batch_id);
+   if(!Number.isSafeInteger(id)||id<=0)return res.status(400).json({ok:false,error:"valid_batch_id_required"});
+   const rows=await sql`UPDATE store_referral_payout_batches SET status='approved',approved_by=${session.customer_id}
+    WHERE id=${id} AND status='draft' AND total_cents>0 RETURNING id,batch_number,total_cents`;
+   if(!rows.length)return res.status(409).json({ok:false,error:"batch_not_approvable"});
+   await sql`INSERT INTO store_audit_log(actor_type,actor_id,action,entity_type,entity_id,metadata)
+    VALUES('owner',${String(session.customer_id)},'referral_payout_batch_approved','referral_payout_batch',${String(id)},jsonb_build_object('total_cents',${Number(rows[0].total_cents)}))`;
+   return res.status(200).json({ok:true,batch:rows[0],message:"Payout batch approved for manual EFT processing."});
+  }
   if(action==="mark_paid"){
    const id=Number(req.body?.batch_id),reference=typeof req.body?.payout_reference==="string"?req.body.payout_reference.trim().slice(0,120):"";
    if(!Number.isSafeInteger(id)||id<=0||!reference)return res.status(400).json({ok:false,error:"batch_id_and_eft_reference_required"});
    const batch=await sql`UPDATE store_referral_payout_batches SET status='paid',payout_reference=${reference},paid_by=${session.customer_id},paid_at=NOW()
-    WHERE id=${id} AND status IN ('draft','approved') RETURNING id,batch_number,total_cents`;
+    WHERE id=${id} AND status='approved' RETURNING id,batch_number,total_cents`;
    if(!batch.length)return res.status(409).json({ok:false,error:"batch_not_markable_as_paid"});
    await sql`UPDATE store_referral_payout_items SET payout_reference=${reference} WHERE batch_id=${id}`;
    await sql`UPDATE store_commission_ledger SET status='paid',paid_at=NOW(),payout_reference=${reference}
