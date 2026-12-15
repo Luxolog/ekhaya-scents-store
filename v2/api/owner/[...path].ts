@@ -5,6 +5,7 @@ import owner_orders from "../../server/routes/owner/orders/index.js";
 import owner_orders_fulfil from "../../server/routes/owner/orders/fulfil.js";
 import owner_resellers from "../../server/routes/owner/resellers/index.js";
 import owner_resellers_decision from "../../server/routes/owner/resellers/decision.js";
+import owner_reseller_applications from "../../server/routes/owner/resellers/applications.js";
 
 const routes: Record<string, (req: VercelRequest, res: VercelResponse) => unknown> = {
   "overview": owner_overview,
@@ -13,6 +14,7 @@ const routes: Record<string, (req: VercelRequest, res: VercelResponse) => unknow
   "orders/fulfil": owner_orders_fulfil,
   "resellers": owner_resellers,
   "resellers/decision": owner_resellers_decision,
+  "resellers/applications": owner_reseller_applications,
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
