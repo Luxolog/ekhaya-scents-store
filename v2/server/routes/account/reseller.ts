@@ -51,12 +51,11 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const partner=await sql`SELECT id,status,referral_code,approved_at FROM store_referral_partners WHERE customer_id=${session.customer_id} LIMIT 1`;
   let referral_stats:any=null,referral_payouts:any[]=[];
   if(partner.length){
-   const stats=await sql`SELECT COUNT(DISTINCT a.customer_id)::int AS referred_customers,
-    COALESCE(SUM(l.amount_cents) FILTER(WHERE l.status='pending' AND l.entry_type<>'reversal'),0)::bigint AS pending_cents,
-    COALESCE(SUM(l.amount_cents) FILTER(WHERE l.status IN ('approved','payable') AND l.entry_type<>'reversal'),0)::bigint AS approved_cents,
-    COALESCE(SUM(l.amount_cents) FILTER(WHERE l.status='paid' AND l.entry_type<>'reversal'),0)::bigint AS paid_cents
-    FROM store_referral_partners p LEFT JOIN store_referral_attributions a ON a.partner_id=p.id
-    LEFT JOIN store_commission_ledger l ON l.partner_id=p.id WHERE p.id=${partner[0].id}`;
+   const stats=await sql`SELECT
+    (SELECT COUNT(*)::int FROM store_referral_attributions WHERE partner_id=${partner[0].id}) AS referred_customers,
+    (SELECT COALESCE(SUM(amount_cents),0)::bigint FROM store_commission_ledger WHERE partner_id=${partner[0].id} AND status='pending' AND entry_type<>'reversal') AS pending_cents,
+    (SELECT COALESCE(SUM(amount_cents),0)::bigint FROM store_commission_ledger WHERE partner_id=${partner[0].id} AND status IN ('approved','payable') AND entry_type<>'reversal') AS approved_cents,
+    (SELECT COALESCE(SUM(amount_cents),0)::bigint FROM store_commission_ledger WHERE partner_id=${partner[0].id} AND status='paid' AND entry_type<>'reversal') AS paid_cents`;
    referral_stats=stats[0];
    referral_payouts=await sql`SELECT b.batch_number,b.payout_month,b.status,i.amount_cents,b.payout_reference,b.paid_at
     FROM store_referral_payout_items i JOIN store_referral_payout_batches b ON b.id=i.batch_id
