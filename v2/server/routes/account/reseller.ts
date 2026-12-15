@@ -21,14 +21,14 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
      ON CONFLICT(customer_id,programme_type) DO UPDATE SET
        business_name=COALESCE(EXCLUDED.business_name,store_reseller_programme_applications.business_name),
        business_registration=COALESCE(EXCLUDED.business_registration,store_reseller_programme_applications.business_registration),
-       updated_at=NOW()
+       status='pending',owner_note=NULL,reviewed_by=NULL,reviewed_at=NULL,updated_at=NOW()
      WHERE store_reseller_programme_applications.status IN ('pending','rejected')
      RETURNING id,programme_type,status,business_name,business_registration,created_at`;
    if(!rows.length)return res.status(409).json({ok:false,error:"application_already_exists_or_not_reapplicable"});
    if(type==="stock_buyer"){
     await sql`INSERT INTO store_wholesale_resellers(customer_id,business_name,business_registration,status)
       VALUES(${session.customer_id},${business},${registration||null},'pending')
-      ON CONFLICT(customer_id) DO UPDATE SET business_name=EXCLUDED.business_name,business_registration=EXCLUDED.business_registration,updated_at=NOW()
+      ON CONFLICT(customer_id) DO UPDATE SET business_name=EXCLUDED.business_name,business_registration=EXCLUDED.business_registration,status='pending',approved_at=NULL,updated_at=NOW()
       WHERE store_wholesale_resellers.status IN ('pending','rejected')`;
    }else{
     await sql`INSERT INTO store_referral_partners(customer_id,referral_code,status)
