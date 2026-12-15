@@ -31,17 +31,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           VALUES(${partnerId},${order.id},'commission',${eligible},${commission},'pending',${"referral-commission-order-"+order.id},'R10 per complete R50 of eligible merchandise spend')
           ON CONFLICT(idempotency_key) DO NOTHING`;
         if(eligible>=25000){
-          const prior=await sql`SELECT 1 FROM store_orders WHERE customer_id=${order.customer_id} AND id<>${order.id} AND paid_at IS NOT NULL AND fulfilled_at IS NOT NULL AND status IN ('fulfilled','refunded') LIMIT 1`;
+          const prior=await sql`SELECT 1 FROM store_orders WHERE customer_id=${order.customer_id} AND id<>${order.id} AND paid_at IS NOT NULL LIMIT 1`;
           if(!prior.length)await sql`INSERT INTO store_commission_ledger(partner_id,order_id,entry_type,eligible_merchandise_cents,amount_cents,status,idempotency_key,description)
             VALUES(${partnerId},${order.id},'first_purchase_bonus',${eligible},5000,'pending',${"referral-first-customer-"+order.customer_id},'First qualifying customer purchase bonus')
             ON CONFLICT(idempotency_key) DO NOTHING`;
         }
       }
-      const recruited=await sql`SELECT id,recruited_by_partner_id FROM store_referral_partners WHERE customer_id=${order.customer_id} AND recruited_by_partner_id IS NOT NULL AND status='approved' LIMIT 1`;
+      const recruited=await sql`SELECT a.partner_id,p.recruited_by_partner_id
+        FROM store_referral_attributions a JOIN store_referral_partners p ON p.id=a.partner_id
+        WHERE a.customer_id=${order.customer_id} AND p.status='approved' AND p.recruited_by_partner_id IS NOT NULL LIMIT 1`;
       if(recruited.length && eligible>=25000){
-        const priorSale=await sql`SELECT 1 FROM store_orders WHERE customer_id=${order.customer_id} AND id<>${order.id} AND paid_at IS NOT NULL AND fulfilled_at IS NOT NULL AND status IN ('fulfilled','refunded') LIMIT 1`;
+        const priorSale=await sql`SELECT 1 FROM store_referral_attributions a
+          JOIN store_orders o ON o.customer_id=a.customer_id
+          WHERE a.partner_id=${Number(recruited[0].partner_id)} AND o.id<>${order.id}
+            AND o.paid_at IS NOT NULL AND o.fulfilled_at IS NOT NULL AND o.status IN ('fulfilled','refunded') LIMIT 1`;
         if(!priorSale.length)await sql`INSERT INTO store_commission_ledger(partner_id,order_id,entry_type,eligible_merchandise_cents,amount_cents,status,idempotency_key,description)
-          VALUES(${Number(recruited[0].recruited_by_partner_id)},${order.id},'recruitment_reward',${eligible},5000,'pending',${"reseller-recruitment-"+order.customer_id},'First qualifying sale by recruited reseller')
+          VALUES(${Number(recruited[0].recruited_by_partner_id)},${order.id},'recruitment_reward',${eligible},5000,'pending',${"reseller-recruitment-sale-"+recruited[0].partner_id},'First qualifying customer sale attributed to recruited reseller')
           ON CONFLICT(idempotency_key) DO NOTHING`;
       }
     }
