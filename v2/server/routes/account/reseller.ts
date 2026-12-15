@@ -43,12 +43,25 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   let wholesale_prices:any[]=[];
   const wholesale=await sql`SELECT id,status,business_name,business_registration,approved_at FROM store_wholesale_resellers WHERE customer_id=${session.customer_id} LIMIT 1`;
   if(wholesale.length&&wholesale[0].status==="approved"){
-   wholesale_prices=await sql`SELECT v.sku,p.name AS product_name,v.size_label,w.price_cents
+   wholesale_prices=await sql`SELECT v.id AS variant_id,v.sku,p.name AS product_name,v.size_label,w.price_cents
     FROM store_wholesale_prices w JOIN store_product_variants v ON v.id=w.variant_id
     JOIN store_products p ON p.id=v.product_id WHERE w.reseller_id=${wholesale[0].id}
     ORDER BY p.sort_order,v.sort_order`;
   }
   const partner=await sql`SELECT id,status,referral_code,approved_at FROM store_referral_partners WHERE customer_id=${session.customer_id} LIMIT 1`;
-  return res.status(200).json({ok:true,applications:rows,wholesale:wholesale[0]||null,wholesale_prices,referral_partner:partner[0]||null});
+  let referral_stats:any=null,referral_payouts:any[]=[];
+  if(partner.length){
+   const stats=await sql`SELECT COUNT(DISTINCT a.customer_id)::int AS referred_customers,
+    COALESCE(SUM(l.amount_cents) FILTER(WHERE l.status='pending' AND l.entry_type<>'reversal'),0)::bigint AS pending_cents,
+    COALESCE(SUM(l.amount_cents) FILTER(WHERE l.status IN ('approved','payable') AND l.entry_type<>'reversal'),0)::bigint AS approved_cents,
+    COALESCE(SUM(l.amount_cents) FILTER(WHERE l.status='paid' AND l.entry_type<>'reversal'),0)::bigint AS paid_cents
+    FROM store_referral_partners p LEFT JOIN store_referral_attributions a ON a.partner_id=p.id
+    LEFT JOIN store_commission_ledger l ON l.partner_id=p.id WHERE p.id=${partner[0].id}`;
+   referral_stats=stats[0];
+   referral_payouts=await sql`SELECT b.batch_number,b.payout_month,b.status,i.amount_cents,b.payout_reference,b.paid_at
+    FROM store_referral_payout_items i JOIN store_referral_payout_batches b ON b.id=i.batch_id
+    WHERE i.partner_id=${partner[0].id} ORDER BY b.payout_month DESC LIMIT 24`;
+  }
+  return res.status(200).json({ok:true,applications:rows,wholesale:wholesale[0]||null,wholesale_prices,referral_partner:partner[0]||null,referral_stats,referral_payouts});
  }catch(error){console.error("[account/reseller]",error);return res.status(503).json({ok:false,error:"reseller_account_unavailable"});}
 }
