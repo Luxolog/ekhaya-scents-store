@@ -8,6 +8,7 @@ import owner_resellers from "../../server/routes/owner/resellers/index.js";
 import owner_resellers_decision from "../../server/routes/owner/resellers/decision.js";
 import owner_reseller_applications from "../../server/routes/owner/resellers/applications.js";
 import owner_referral_payouts from "../../server/routes/owner/referral-payouts.js";
+import owner_wholesale_orders from "../../server/routes/owner/wholesale-orders.js";
 
 const routes: Record<string, (req: VercelRequest, res: VercelResponse) => unknown> = {
   "overview": owner_overview,
@@ -19,6 +20,7 @@ const routes: Record<string, (req: VercelRequest, res: VercelResponse) => unknow
   "resellers/decision": owner_resellers_decision,
   "resellers/applications": owner_reseller_applications,
   "referral-payouts": owner_referral_payouts,
+  "wholesale-orders": owner_wholesale_orders,
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
