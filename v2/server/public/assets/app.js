@@ -50,9 +50,9 @@ function renderProducts(){
 
  const selected=activeCategory==="all"?fragrance:fragrance.filter(p=>p.categories?.some(c=>c.slug===activeCategory));
  const selectedByGender=selected.filter(p=>{const f=document.querySelector(".filter.active")?.dataset.filter||"all";return f==="all"||(f==="him"?hasCategory(p,/him|men/i):hasCategory(p,/her|women/i));});
- show("fragranceGrid",selectedByGender);
- show("homeGrid",home);
- show("supplyGrid",supplies);
+ renderPaginatedGrid("fragranceGrid",selectedByGender,"fragrance");
+ renderPaginatedGrid("homeGrid",home,"home");
+ renderPaginatedGrid("supplyGrid",supplies,"supply");
  const categoryWrap=document.getElementById("dynamicCategoryFilters");
  if(categoryWrap){
   const relevant=categories.filter(c=>fragrance.some(p=>p.categories?.some(pc=>pc.slug===c.slug)));
