@@ -566,7 +566,25 @@ try {
   $pf=PayFast::settings($config);if(!PayFast::validateNotification($_POST,$pf)){http_response_code(400);echo 'INVALID';exit;}
   $ref=(string)$_POST['m_payment_id'];$q=$db()->prepare('SELECT id,status,grand_total FROM orders WHERE order_number=? LIMIT 1');$q->execute([$ref]);$o=$q->fetch();if(!$o){http_response_code(404);echo 'ORDER NOT FOUND';exit;}
   $amount=round((float)($_POST['amount_gross']??0),2);if(abs($amount-(float)$o['grand_total'])>0.01||(string)($_POST['merchant_id']??'')!==$pf['merchant_id']){http_response_code(400);echo 'MISMATCH';exit;}
-  $status=(string)$_POST['payment_status'];$db()->beginTransaction();try{if($status==='COMPLETE'&&$o['status']!=='paid')$db()->prepare("UPDATE orders SET status='paid',payment_reference=?,paid_at=UTC_TIMESTAMP() WHERE id=? AND status='pending_payment'")->execute([(string)($_POST['pf_payment_id']??''),(int)$o['id']]);elseif(in_array($status,['FAILED','CANCELLED'],true))$db()->prepare("UPDATE orders SET status='payment_failed' WHERE id=? AND status='pending_payment'")->execute([(int)$o['id']]);$db()->prepare("INSERT INTO payment_events (order_id,gateway,gateway_reference,event_type,amount,currency,verification_status,idempotency_key,safe_payload) VALUES (?,'payfast',?,?,?,'ZAR','verified',?,?) ON DUPLICATE KEY UPDATE verification_status='verified'")->execute([(int)$o['id'],(string)($_POST['pf_payment_id']??''),$status,$amount,$ref.':'.$status,json_encode(['payment_status'=>$status],JSON_THROW_ON_ERROR)]);$db()->commit();}catch(Throwable $e){if($db()->inTransaction())$db()->rollBack();throw $e;}http_response_code(200);echo 'OK';exit;
+  $status=(string)$_POST['payment_status'];$db()->beginTransaction();try{
+   $lock=$db()->prepare('SELECT id,status FROM orders WHERE id=? FOR UPDATE');$lock->execute([(int)$o['id']]);$locked=$lock->fetch();
+   if($status==='COMPLETE'&&$locked&&$locked['status']==='pending_payment'){
+    $lines=$db()->prepare('SELECT product_id,quantity,metadata FROM order_items WHERE order_id=? FOR UPDATE');$lines->execute([(int)$o['id']]);$stockOk=true;$orderLines=$lines->fetchAll();
+    foreach($orderLines as $line){$meta=json_decode((string)($line['metadata']??'{}'),true)?:[];$variantId=(int)($meta['variant_id']??0);$qty=(float)$line['quantity'];$pid=(int)($line['product_id']??0);if($pid<1)continue;
+     if($variantId>0){$sq=$db()->prepare('SELECT stock_quantity,stock_status FROM product_variants WHERE id=? AND product_id=? FOR UPDATE');$sq->execute([$variantId,$pid]);$stock=$sq->fetch();if($stock&&$stock['stock_quantity']!==null&&(float)$stock['stock_quantity']<$qty)$stockOk=false;}
+     else{$sq=$db()->prepare('SELECT manage_stock,stock_quantity,stock_status FROM products WHERE id=? FOR UPDATE');$sq->execute([$pid]);$stock=$sq->fetch();if($stock&&(int)$stock['manage_stock']===1&&$stock['stock_quantity']!==null&&(float)$stock['stock_quantity']<$qty)$stockOk=false;}
+    }
+    if($stockOk){
+     foreach($orderLines as $line){$meta=json_decode((string)($line['metadata']??'{}'),true)?:[];$variantId=(int)($meta['variant_id']??0);$qty=(float)$line['quantity'];$pid=(int)($line['product_id']??0);if($pid<1)continue;
+      if($variantId>0){$db()->prepare("UPDATE product_variants SET stock_quantity=GREATEST(0,stock_quantity-?),stock_status=IF(stock_quantity-?<=0,'out_of_stock',stock_status) WHERE id=? AND product_id=? AND stock_quantity IS NOT NULL")->execute([$qty,$qty,$variantId,$pid]);}
+      else{$db()->prepare("UPDATE products SET stock_quantity=GREATEST(0,stock_quantity-?),stock_status=IF(stock_quantity-?<=0,'out_of_stock',stock_status) WHERE id=? AND manage_stock=1 AND stock_quantity IS NOT NULL")->execute([$qty,$qty,$pid]);}
+     }
+     $db()->prepare("UPDATE orders SET status='paid',payment_reference=?,paid_at=UTC_TIMESTAMP() WHERE id=? AND status='pending_payment'")->execute([(string)($_POST['pf_payment_id']??''),(int)$o['id']]);
+    }else{$db()->prepare("UPDATE orders SET status='paid_stock_review',payment_reference=?,paid_at=UTC_TIMESTAMP() WHERE id=? AND status='pending_payment'")->execute([(string)($_POST['pf_payment_id']??''),(int)$o['id']]);}
+   }elseif(in_array($status,['FAILED','CANCELLED'],true)){$db()->prepare("UPDATE orders SET status='payment_failed' WHERE id=? AND status='pending_payment'")->execute([(int)$o['id']]);}
+   $db()->prepare("INSERT INTO payment_events (order_id,gateway,gateway_reference,event_type,amount,currency,verification_status,idempotency_key,safe_payload) VALUES (?,'payfast',?,?,?,'ZAR','verified',?,?) ON DUPLICATE KEY UPDATE verification_status='verified'")->execute([(int)$o['id'],(string)($_POST['pf_payment_id']??''),$status,$amount,$ref.':'.$status,json_encode(['payment_status'=>$status],JSON_THROW_ON_ERROR)]);
+   $db()->commit();
+  }catch(Throwable $e){if($db()->inTransaction())$db()->rollBack();throw $e;}http_response_code(200);echo 'OK';exit;
  }
 
  if ($method==='GET' && preg_match('~/api/categories/?$~',$path)) {
