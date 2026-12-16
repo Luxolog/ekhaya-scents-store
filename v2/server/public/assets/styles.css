@@ -150,3 +150,15 @@ footer>div a{color:#f1ddb8}
 .whatsapp-float{box-shadow:0 8px 26px #0004,0 0 0 2px #fff2}
 :focus-visible{outline:2px solid #c99b45;outline-offset:3px}
 @media(max-width:650px){.site-header nav{background:#fff4df;border-bottom:1px solid #d8b56f}}
+
+
+/* Accessible storefront catalogue pagination */
+.catalogue-pagination{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:30px auto 12px}
+.catalogue-pagination[hidden]{display:none}
+.catalogue-pagination button{font:inherit;cursor:pointer}
+.catalogue-pagination .page-step,.catalogue-pagination .page-number{min-width:40px;min-height:40px;padding:9px 13px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:11px}
+.catalogue-pagination .page-number.is-current{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.catalogue-pagination button:disabled{opacity:.4;cursor:not-allowed}
+.catalogue-pagination button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.catalogue-pagination .page-summary{flex-basis:100%;text-align:center;color:var(--muted);font-size:10px;letter-spacing:.04em}
+@media(max-width:520px){.catalogue-pagination{gap:6px}.catalogue-pagination .page-step,.catalogue-pagination .page-number{min-width:36px;min-height:38px;padding:8px 10px}}
