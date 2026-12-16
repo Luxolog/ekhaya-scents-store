@@ -29,8 +29,12 @@ const optionLabel=o=>{
   const allowedSizes=["30ml","50ml","100ml"];
   if(isOrigin||isBottle){
    variants=variants.filter(v=>allowedSizes.some(size=>v.label.toLowerCase().includes(size)));
+   // Never invent purchasable sizes or zero-value prices when the catalogue
+   // has no configured variants. The merchant must configure real SKU prices.
    if(!variants.length){
-    variants=allowedSizes.map(size=>({id:"size-"+size,label:size,price:0,stock:p.stock_status}));
+    document.getElementById("variant-picker").innerHTML='<p class="variant-empty">Sizes and prices are being updated. Please contact Ekhaya Scents for availability.</p>';
+    document.getElementById("bag-note").textContent="This product cannot be added until its sizes and prices are configured.";
+    return;
    }
   }
   const picker=document.getElementById("variant-picker");
