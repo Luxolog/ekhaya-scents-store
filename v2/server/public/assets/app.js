@@ -1,5 +1,5 @@
 const CART_KEY="ekhaya_store_cart_v1";
-function readCart(){try{const rows=JSON.parse(localStorage.getItem(CART_KEY)||"[]");return new Map(rows.filter(x=>x&&x.id&&Number(x.qty)>0).map(x=>[String(x.id),{...x,id:String(x.id),qty:Math.min(99,Math.floor(Number(x.qty)))}]));}catch{return new Map();}}
+function readCart(){try{const rows=JSON.parse(localStorage.getItem(CART_KEY)||"[]");return new Map(rows.filter(x=>x&&Number(x.product_id)>0&&Number(x.qty)>0).map(x=>{const v={product_id:Number(x.product_id),variant_id:x.variant_id?Number(x.variant_id):null,name:String(x.name||"Product"),qty:Math.min(20,Math.floor(Number(x.qty)))};return [v.product_id+":"+(v.variant_id||"simple"),v];}));}catch{return new Map();}}
 const cart=readCart();
 function saveCart(){try{localStorage.setItem(CART_KEY,JSON.stringify([...cart.values()]));}catch{}}
 const money = n => new Intl.NumberFormat("en-ZA",{style:"currency",currency:"ZAR"}).format(Number(n||0));
@@ -69,9 +69,9 @@ async function loadCatalogue(){
 }
 function renderCart(){
  const items=[...cart.values()];
- document.getElementById("cartCount").textContent=items.reduce((s,p)=>s+p.qty,0);
- document.getElementById("cartSubtotal").textContent=money(items.reduce((s,p)=>s+p.price*p.qty,0));
- document.getElementById("cartItems").innerHTML=items.length?items.map(p=>'<div class="cart-line"><span>'+esc(p.name)+' × '+p.qty+'</span><span>'+money(p.price*p.qty)+' <button data-remove="'+esc(p.id)+'" aria-label="Remove '+esc(p.name)+'">×</button></span></div>').join(""):'<p class="empty-cart">Your bag is waiting for something special.</p>';
+ document.getElementById("cartCount").textContent=items.reduce((s,p)=>s+p.qty,0);document.getElementById("checkoutButton").disabled=items.length===0;
+ document.getElementById("cartSubtotal").textContent="Prices confirmed at checkout";
+ document.getElementById("cartItems").innerHTML=items.length?items.map(p=>'<div class="cart-line"><span>'+esc(p.name)+' × '+p.qty+'</span><span><button data-remove="'+esc(p.product_id+":"+ (p.variant_id||"simple"))+'" aria-label="Remove '+esc(p.name)+'">×</button></span></div>').join(""):'<p class="empty-cart">Your bag is waiting for something special.</p>';
 }
 document.addEventListener("click",e=>{
  const add=e.target.closest("[data-add]");
@@ -84,7 +84,7 @@ const sortInput=document.getElementById("catalogueSort");if(sortInput)sortInput.
 const drawer=document.getElementById("cartDrawer"),scrim=document.getElementById("scrim");
 function openCart(){drawer.classList.add("open");drawer.setAttribute("aria-hidden","false");scrim.classList.add("show");}
 function closeCart(){drawer.classList.remove("open");drawer.setAttribute("aria-hidden","true");scrim.classList.remove("show");}
-document.getElementById("cartTrigger").addEventListener("click",openCart);document.getElementById("cartClose").addEventListener("click",closeCart);scrim.addEventListener("click",closeCart);
+document.getElementById("checkoutButton").disabled=cart.size===0;document.getElementById("checkoutButton").textContent="Continue to checkout";document.getElementById("checkoutButton").addEventListener("click",()=>{if(cart.size)location.href="checkout.html";});document.getElementById("cartTrigger").addEventListener("click",openCart);document.getElementById("cartClose").addEventListener("click",closeCart);scrim.addEventListener("click",closeCart);
 document.getElementById("menuToggle").addEventListener("click",()=>{const nav=document.getElementById("mainNav");const open=nav.classList.toggle("open");document.getElementById("menuToggle").setAttribute("aria-expanded",String(open));});
 document.querySelectorAll("#mainNav a").forEach(a=>a.addEventListener("click",()=>document.getElementById("mainNav").classList.remove("open")));
 document.getElementById("year").textContent=new Date().getFullYear();
