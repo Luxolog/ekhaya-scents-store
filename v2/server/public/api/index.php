@@ -513,6 +513,7 @@ try {
   $customerId=(int)($_SESSION['customer_id']??0);
   if($customerId){$q=$db()->prepare("SELECT id,email,first_name,last_name,phone FROM customers WHERE id=? AND account_status='active' AND email_verified_at IS NOT NULL");$q->execute([$customerId]);$c=$q->fetch();if(!$c)$json(['ok'=>false,'error'=>'authentication_required'],401);$b['email']=$c['email'];$b['first_name']=$b['first_name']?:($c['first_name']??'');$b['last_name']=$b['last_name']?:($c['last_name']??'');$b['phone']=$b['phone']?:($c['phone']??'');}else{$customerId=null;}
   $normal=[]; $subtotal=0.0;
+  $grouped=[]; foreach($items as $cartItem){if(!is_array($cartItem))$json(['ok'=>false,'error'=>'invalid_cart_item'],422);$gp=filter_var($cartItem['product_id']??null,FILTER_VALIDATE_INT);$gv=isset($cartItem['variant_id'])&&$cartItem['variant_id']!==''?filter_var($cartItem['variant_id'],FILTER_VALIDATE_INT):0;$gq=filter_var($cartItem['quantity']??null,FILTER_VALIDATE_INT);if($gp===false||$gp<1||$gv===false||$gq===false||$gq<1||$gq>20)$json(['ok'=>false,'error'=>'invalid_cart_item'],422);$key=$gp.':'.$gv;$grouped[$key]=['product_id'=>$gp,'variant_id'=>$gv?:null,'quantity'=>($grouped[$key]['quantity']??0)+$gq];if($grouped[$key]['quantity']>20)$json(['ok'=>false,'error'=>'quantity_limit_exceeded'],422);} $items=array_values($grouped);
   $db()->beginTransaction();
   try {
    foreach($items as $it){
@@ -558,7 +559,7 @@ try {
   } catch(DomainException $e) { if($db()->inTransaction())$db()->rollBack(); $json(['ok'=>false,'error'=>$e->getMessage()],422); }
     catch(Throwable $e) { if($db()->inTransaction())$db()->rollBack(); throw $e; }
   $pf=PayFast::settings($config); if(!$pf['sandbox']) $json(['ok'=>false,'error'=>'live_payments_disabled_during_testing'],503);
-  $payAddress=['first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'email_address'=>$b['email'],'cell_number'=>$b['phone'],'address'=>$b['address_1'],'city'=>$b['city'],'country'=>'South Africa','country_code'=>'ZA','postal_code'=>$b['postcode']];
+  $payAddress=['first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'email'=>$b['email'],'phone'=>$b['phone']];
   $fields=PayFast::checkoutFields($pf,['order_number'=>$orderNo,'grand_total'=>$grand],$payAddress,(string)$config['app']['base_url']);
   $json(['ok'=>true,'order_number'=>$orderNo,'subtotal'=>number_format($subtotal,2,'.',''),'shipping'=>number_format($shipping,2,'.',''),'fulfilment_method'=>$fulfilment,'delivery_estimate'=>$fulfilment==='delivery'?'2–3 days':null,'grand_total'=>number_format($grand,2,'.',''),'payment_url'=>'https://'.$pf['host'].'/eng/process','payment_fields'=>$fields],201);
  }
@@ -576,8 +577,8 @@ try {
     }
     if($stockOk){
      foreach($orderLines as $line){$meta=json_decode((string)($line['metadata']??'{}'),true)?:[];$variantId=(int)($meta['variant_id']??0);$qty=(float)$line['quantity'];$pid=(int)($line['product_id']??0);if($pid<1)continue;
-      if($variantId>0){$db()->prepare("UPDATE product_variants SET stock_quantity=GREATEST(0,stock_quantity-?),stock_status=IF(stock_quantity-?<=0,'out_of_stock',stock_status) WHERE id=? AND product_id=? AND stock_quantity IS NOT NULL")->execute([$qty,$qty,$variantId,$pid]);}
-      else{$db()->prepare("UPDATE products SET stock_quantity=GREATEST(0,stock_quantity-?),stock_status=IF(stock_quantity-?<=0,'out_of_stock',stock_status) WHERE id=? AND manage_stock=1 AND stock_quantity IS NOT NULL")->execute([$qty,$qty,$pid]);}
+      if($variantId>0){$db()->prepare("UPDATE product_variants SET stock_status=IF(stock_quantity-?<=0,'out_of_stock',stock_status),stock_quantity=GREATEST(0,stock_quantity-?) WHERE id=? AND product_id=? AND stock_quantity IS NOT NULL")->execute([$qty,$qty,$variantId,$pid]);}
+      else{$db()->prepare("UPDATE products SET stock_status=IF(stock_quantity-?<=0,'out_of_stock',stock_status),stock_quantity=GREATEST(0,stock_quantity-?) WHERE id=? AND manage_stock=1 AND stock_quantity IS NOT NULL")->execute([$qty,$qty,$pid]);}
      }
      $db()->prepare("UPDATE orders SET status='paid',payment_reference=?,paid_at=UTC_TIMESTAMP() WHERE id=? AND status='pending_payment'")->execute([(string)($_POST['pf_payment_id']??''),(int)$o['id']]);
     }else{$db()->prepare("UPDATE orders SET status='paid_stock_review',payment_reference=?,paid_at=UTC_TIMESTAMP() WHERE id=? AND status='pending_payment'")->execute([(string)($_POST['pf_payment_id']??''),(int)$o['id']]);}
