@@ -572,8 +572,8 @@ try {
    if($status==='COMPLETE'&&$locked&&$locked['status']==='pending_payment'){
     $lines=$db()->prepare('SELECT product_id,quantity,metadata FROM order_items WHERE order_id=? FOR UPDATE');$lines->execute([(int)$o['id']]);$stockOk=true;$orderLines=$lines->fetchAll();
     foreach($orderLines as $line){$meta=json_decode((string)($line['metadata']??'{}'),true)?:[];$variantId=(int)($meta['variant_id']??0);$qty=(float)$line['quantity'];$pid=(int)($line['product_id']??0);if($pid<1)continue;
-     if($variantId>0){$sq=$db()->prepare('SELECT stock_quantity,stock_status FROM product_variants WHERE id=? AND product_id=? FOR UPDATE');$sq->execute([$variantId,$pid]);$stock=$sq->fetch();if($stock&&$stock['stock_quantity']!==null&&(float)$stock['stock_quantity']<$qty)$stockOk=false;}
-     else{$sq=$db()->prepare('SELECT manage_stock,stock_quantity,stock_status FROM products WHERE id=? FOR UPDATE');$sq->execute([$pid]);$stock=$sq->fetch();if($stock&&(int)$stock['manage_stock']===1&&$stock['stock_quantity']!==null&&(float)$stock['stock_quantity']<$qty)$stockOk=false;}
+     if($variantId>0){$sq=$db()->prepare('SELECT stock_quantity,stock_status FROM product_variants WHERE id=? AND product_id=? FOR UPDATE');$sq->execute([$variantId,$pid]);$stock=$sq->fetch();if(!$stock||$stock['stock_status']!=='in_stock'||($stock['stock_quantity']!==null&&(float)$stock['stock_quantity']<$qty))$stockOk=false;}
+     else{$sq=$db()->prepare('SELECT manage_stock,stock_quantity,stock_status FROM products WHERE id=? FOR UPDATE');$sq->execute([$pid]);$stock=$sq->fetch();if(!$stock||$stock['stock_status']!=='in_stock'||((int)$stock['manage_stock']===1&&$stock['stock_quantity']!==null&&(float)$stock['stock_quantity']<$qty))$stockOk=false;}
     }
     if($stockOk){
      foreach($orderLines as $line){$meta=json_decode((string)($line['metadata']??'{}'),true)?:[];$variantId=(int)($meta['variant_id']??0);$qty=(float)$line['quantity'];$pid=(int)($line['product_id']??0);if($pid<1)continue;
