@@ -503,26 +503,64 @@ try {
 
  if ($method==='POST' && preg_match('~/api/checkout/create/?$~',$path)) {
   Auth::start(); Auth::verifyCsrf(); Auth::rateLimit($db(),'checkout_create',hash('sha256',(string)($_SERVER['REMOTE_ADDR'] ?? 'unknown')),10);
-  $d=$body(); $items=$d['items'] ?? [];
-  if(!is_array($items)||count($items)<1||count($items)>30) $json(['ok'=>false,'error'=>'invalid_cart'],422);
+  $d=$body(); $items=$d['items'] ?? []; $fulfilment=(string)($d['fulfilment_method'] ?? '');
+  if (!is_array($items) || count($items)<1 || count($items)>30) $json(['ok'=>false,'error'=>'invalid_cart'],422);
+  if (!in_array($fulfilment,['delivery','collection'],true)) $json(['ok'=>false,'error'=>'invalid_fulfilment_method'],422);
   $limits=['first_name'=>100,'last_name'=>100,'email'=>190,'phone'=>40,'address_1'=>190,'address_2'=>190,'city'=>100,'province'=>100,'postcode'=>20]; $b=[];
   foreach($limits as $k=>$max){$v=trim((string)($d[$k]??''));if(strlen($v)>$max)$json(['ok'=>false,'error'=>'invalid_checkout_details'],422);$b[$k]=$v;}
-  if(!filter_var($b['email'],FILTER_VALIDATE_EMAIL)||!$b['first_name']||!$b['last_name']||!$b['phone']||!$b['address_1']||!$b['city']||!$b['province']||!$b['postcode']) $json(['ok'=>false,'error'=>'required_checkout_fields_missing'],422);
-  $customerId=(int)($_SESSION['customer_id']??0); $reseller=null;
-  if($customerId){$q=$db()->prepare("SELECT id,email,first_name,last_name,phone FROM customers WHERE id=? AND account_status='active' AND email_verified_at IS NOT NULL");$q->execute([$customerId]);$c=$q->fetch();if(!$c)$json(['ok'=>false,'error'=>'authentication_required'],401);$b['email']=$c['email'];$b['first_name']=$b['first_name']?:$c['first_name'];$b['last_name']=$b['last_name']?:$c['last_name'];$b['phone']=$b['phone']?:$c['phone'];$q=$db()->prepare("SELECT id,reseller_type FROM reseller_accounts WHERE customer_id=? AND status='approved' AND approved_at IS NOT NULL LIMIT 1");$q->execute([$customerId]);$reseller=$q->fetch()?:null;if($reseller&&$reseller['reseller_type']!=='stock_buyer')$reseller=null;}else{$customerId=null;}
-  $cat=[
-   'umoya'=>['Umoya','o',[169,249,349]],'amandla'=>['Amandla','o',[169,249,349]],'isibindi'=>['Isibindi','o',[169,249,349]],'isithunzi'=>['Isithunzi','o',[169,249,349]],'ulonwabo'=>['Ulonwabo','o',[169,249,349]],'ubulumko'=>['Ubulumko','o',[169,249,349]],'ubunono'=>['Ubunono','o',[169,249,349]],'ubukhosi'=>['Ubukhosi','o',[169,249,349]],
-   'lady-million'=>['Lady Million','i',[199,299,399]],'black-opium'=>['Black Opium','i',[199,299,399]],'good-girl'=>['Good Girl','i',[199,299,399]],'invictus'=>['Invictus','i',[199,299,399]],'la-vie-est-belle'=>['La Vie Est Belle','i',[199,299,399]],
-   'reed-diffuser'=>['Reed Diffuser 150ml','s',299],'linen-spray'=>['Linen Spray 250ml','s',149],'car-perfume'=>['Car Perfume','s',50]
-  ];
-  $sizes=['30ml'=>0,'50ml'=>1,'100ml'=>2];$normal=[];$subtotal=0.0;
-  foreach($items as $it){if(!is_array($it))$json(['ok'=>false,'error'=>'invalid_cart_item'],422);$id=(string)($it['id']??'');$qty=filter_var($it['quantity']??null,FILTER_VALIDATE_INT);if(!isset($cat[$id])||$qty===false||$qty<1||$qty>20)$json(['ok'=>false,'error'=>'invalid_or_unavailable_product'],422);[$name,$kind,$prices]=$cat[$id];$size=(string)($it['size']??'');if($kind==='o'||$kind==='i'){if(!isset($sizes[$size]))$json(['ok'=>false,'error'=>'invalid_product_size'],422);$price=(float)$prices[$sizes[$size]];if($kind==='o'&&$reseller&&$size!=='100ml')$price=$size==='30ml'?99.0:135.0;}else{if($size!=='')$json(['ok'=>false,'error'=>'invalid_product_size'],422);$price=(float)$prices;if($id==='car-perfume'&&$reseller)$price=25.0;}$line=round($price*$qty,2);$subtotal=round($subtotal+$line,2);$normal[]=['id'=>$id,'name'=>$name.($size?' '.$size:''),'sku'=>strtoupper(str_replace('-','',$id)).($size?'-'.strtoupper($size):''),'size'=>$size?:null,'qty'=>$qty,'price'=>$price,'line'=>$line];}
-  $shipping=85.0;$grand=round($subtotal+$shipping,2);$orderNo='ES'.gmdate('ymd').strtoupper(bin2hex(random_bytes(5)));
-  $address=['first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'phone'=>$b['phone'],'address_1'=>$b['address_1'],'address_2'=>$b['address_2'],'city'=>$b['city'],'province'=>$b['province'],'postcode'=>$b['postcode'],'country_code'=>'ZA'];
-  $db()->beginTransaction();try{$db()->prepare("INSERT INTO orders (order_number,customer_id,email,status,currency,subtotal,shipping_total,grand_total,payment_method,billing_address_snapshot,shipping_address_snapshot) VALUES (?,?,?,'pending_payment','ZAR',?,?,?,'payfast',?,?)")->execute([$orderNo,$customerId,$b['email'],$subtotal,$shipping,$grand,json_encode($address,JSON_THROW_ON_ERROR),json_encode($address,JSON_THROW_ON_ERROR)]);$oid=(int)$db()->lastInsertId();$ins=$db()->prepare('INSERT INTO order_items (order_id,product_name_snapshot,sku_snapshot,quantity,unit_price,line_total,metadata) VALUES (?,?,?,?,?,?,?)');foreach($normal as $n)$ins->execute([$oid,$n['name'],$n['sku'],$n['qty'],$n['price'],$n['line'],json_encode(['catalogue_id'=>$n['id'],'size'=>$n['size'],'reseller_pricing'=>(bool)$reseller],JSON_THROW_ON_ERROR)]);$db()->prepare("INSERT INTO payment_events (order_id,gateway,event_type,amount,currency,verification_status,idempotency_key,safe_payload) VALUES (?,'payfast','checkout_created',?,'ZAR','unverified',?,?)")->execute([$oid,$grand,$orderNo,json_encode(['environment'=>'sandbox'],JSON_THROW_ON_ERROR)]);$db()->commit();}catch(Throwable $e){if($db()->inTransaction())$db()->rollBack();throw $e;}
-  $pf=PayFast::settings($config);if(!$pf['sandbox'])$json(['ok'=>false,'error'=>'live_payments_disabled_during_testing'],503);
-  $fields=PayFast::checkoutFields($pf,['order_number'=>$orderNo,'grand_total'=>$grand],$b,(string)$config['app']['base_url']);
-  $json(['ok'=>true,'order_number'=>$orderNo,'subtotal'=>number_format($subtotal,2,'.',''),'shipping'=>'85.00','grand_total'=>number_format($grand,2,'.',''),'delivery'=>'Standard delivery · 3–5 business days','payment_url'=>'https://'.$pf['host'].'/eng/process','payment_fields'=>$fields],201);
+  if(!filter_var($b['email'],FILTER_VALIDATE_EMAIL)||!$b['first_name']||!$b['last_name']||!$b['phone']) $json(['ok'=>false,'error'=>'required_checkout_fields_missing'],422);
+  if($fulfilment==='delivery' && (!$b['address_1']||!$b['city']||!$b['province']||!$b['postcode'])) $json(['ok'=>false,'error'=>'delivery_address_required'],422);
+  $customerId=(int)($_SESSION['customer_id']??0);
+  if($customerId){$q=$db()->prepare("SELECT id,email,first_name,last_name,phone FROM customers WHERE id=? AND account_status='active' AND email_verified_at IS NOT NULL");$q->execute([$customerId]);$c=$q->fetch();if(!$c)$json(['ok'=>false,'error'=>'authentication_required'],401);$b['email']=$c['email'];$b['first_name']=$b['first_name']?:($c['first_name']??'');$b['last_name']=$b['last_name']?:($c['last_name']??'');$b['phone']=$b['phone']?:($c['phone']??'');}else{$customerId=null;}
+  $normal=[]; $subtotal=0.0;
+  $db()->beginTransaction();
+  try {
+   foreach($items as $it){
+    if(!is_array($it)) throw new DomainException('invalid_cart_item');
+    $pid=filter_var($it['product_id']??null,FILTER_VALIDATE_INT); $vid=isset($it['variant_id'])&&$it['variant_id']!==''?filter_var($it['variant_id'],FILTER_VALIDATE_INT):null;
+    $qty=filter_var($it['quantity']??null,FILTER_VALIDATE_INT);
+    if($pid===false||$pid<1||($vid!==null&&$vid===false)||$qty===false||$qty<1||$qty>20) throw new DomainException('invalid_cart_item');
+    if($vid!==null){
+     $q=$db()->prepare("SELECT p.id AS product_id,p.name,p.sku AS product_sku,p.status,p.manage_stock,p.stock_quantity AS product_stock,p.stock_status AS product_stock_status,p.product_type,v.id AS variant_id,v.sku AS variant_sku,v.regular_price,v.sale_price,v.stock_quantity,v.stock_status FROM products p JOIN product_variants v ON v.product_id=p.id WHERE p.id=? AND v.id=? AND p.status='published' FOR UPDATE");
+     $q->execute([$pid,$vid]); $row=$q->fetch();
+     if(!$row) throw new DomainException('product_or_variant_unavailable');
+     $price=(float)(($row['sale_price']!==null&&$row['sale_price']!=='')?$row['sale_price']:$row['regular_price']);
+     if($price<=0) throw new DomainException('product_price_not_configured');
+     if($row['stock_status']!=='in_stock') throw new DomainException('product_out_of_stock');
+     if($row['stock_quantity']!==null&&(float)$row['stock_quantity']<$qty) throw new DomainException('insufficient_stock');
+     $sku=(string)($row['variant_sku']?:$row['product_sku']?:'');
+     $name=(string)$row['name']; $meta=['variant_id'=>(int)$vid];
+    } else {
+     $q=$db()->prepare("SELECT id,name,sku,product_type,regular_price,sale_price,manage_stock,stock_quantity,stock_status FROM products WHERE id=? AND status='published' FOR UPDATE");
+     $q->execute([$pid]); $row=$q->fetch();
+     if(!$row || $row['product_type']==='variable') throw new DomainException('product_variant_required');
+     $price=(float)(($row['sale_price']!==null&&$row['sale_price']!=='')?$row['sale_price']:$row['regular_price']);
+     if($price<=0) throw new DomainException('product_price_not_configured');
+     if($row['stock_status']!=='in_stock') throw new DomainException('product_out_of_stock');
+     if((int)$row['manage_stock']===1 && $row['stock_quantity']!==null && (float)$row['stock_quantity']<$qty) throw new DomainException('insufficient_stock');
+     $sku=(string)($row['sku']??''); $name=(string)$row['name']; $meta=[];
+    }
+    $line=round($price*$qty,2); $subtotal=round($subtotal+$line,2);
+    $normal[]=['product_id'=>(int)$pid,'variant_id'=>$vid===false?null:$vid,'name'=>$name,'sku'=>$sku,'qty'=>$qty,'price'=>$price,'line'=>$line,'metadata'=>$meta];
+   }
+   $shipping=$fulfilment==='delivery'?99.00:0.00; $grand=round($subtotal+$shipping,2);
+   $orderNo='ES'.gmdate('ymd').strtoupper(bin2hex(random_bytes(5)));
+   $billing=['first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'phone'=>$b['phone'],'email'=>$b['email'],'country_code'=>'ZA'];
+   $shippingSnapshot=$fulfilment==='delivery'?['fulfilment_method'=>'delivery','delivery_estimate'=>'2–3 days','first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'phone'=>$b['phone'],'address_1'=>$b['address_1'],'address_2'=>$b['address_2'],'city'=>$b['city'],'province'=>$b['province'],'postcode'=>$b['postcode'],'country_code'=>'ZA']:['fulfilment_method'=>'collection','collection_address'=>'To be confirmed'];
+   $db()->prepare("INSERT INTO orders (order_number,customer_id,email,status,currency,subtotal,shipping_total,grand_total,payment_method,billing_address_snapshot,shipping_address_snapshot,customer_note) VALUES (?,?,?,'pending_payment','ZAR',?,?,?,'payfast',?,?,?)")
+    ->execute([$orderNo,$customerId,$b['email'],$subtotal,$shipping,$grand,json_encode($billing,JSON_THROW_ON_ERROR),json_encode($shippingSnapshot,JSON_THROW_ON_ERROR),'Fulfilment: '.$fulfilment]);
+   $oid=(int)$db()->lastInsertId();
+   $ins=$db()->prepare('INSERT INTO order_items (order_id,product_id,product_name_snapshot,sku_snapshot,quantity,unit_price,line_total,metadata) VALUES (?,?,?,?,?,?,?,?)');
+   foreach($normal as $n)$ins->execute([$oid,$n['product_id'],$n['name'],$n['sku'],$n['qty'],$n['price'],$n['line'],json_encode($n['metadata'],JSON_THROW_ON_ERROR)]);
+   $db()->prepare("INSERT INTO payment_events (order_id,gateway,event_type,amount,currency,verification_status,idempotency_key,safe_payload) VALUES (?,'payfast','checkout_created',?,'ZAR','unverified',?,?)")
+    ->execute([$oid,$grand,$orderNo,json_encode(['environment'=>'sandbox','fulfilment_method'=>$fulfilment],JSON_THROW_ON_ERROR)]);
+   $db()->commit();
+  } catch(DomainException $e) { if($db()->inTransaction())$db()->rollBack(); $json(['ok'=>false,'error'=>$e->getMessage()],422); }
+    catch(Throwable $e) { if($db()->inTransaction())$db()->rollBack(); throw $e; }
+  $pf=PayFast::settings($config); if(!$pf['sandbox']) $json(['ok'=>false,'error'=>'live_payments_disabled_during_testing'],503);
+  $payAddress=['first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'email_address'=>$b['email'],'cell_number'=>$b['phone'],'address'=>$b['address_1'],'city'=>$b['city'],'country'=>'South Africa','country_code'=>'ZA','postal_code'=>$b['postcode']];
+  $fields=PayFast::checkoutFields($pf,['order_number'=>$orderNo,'grand_total'=>$grand],$payAddress,(string)$config['app']['base_url']);
+  $json(['ok'=>true,'order_number'=>$orderNo,'subtotal'=>number_format($subtotal,2,'.',''),'shipping'=>number_format($shipping,2,'.',''),'fulfilment_method'=>$fulfilment,'delivery_estimate'=>$fulfilment==='delivery'?'2–3 days':null,'grand_total'=>number_format($grand,2,'.',''),'payment_url'=>'https://'.$pf['host'].'/eng/process','payment_fields'=>$fields],201);
  }
  if($method==='POST'&&preg_match('~/api/payments/payfast/itn/?$~',$path)){
   $pf=PayFast::settings($config);if(!PayFast::validateNotification($_POST,$pf)){http_response_code(400);echo 'INVALID';exit;}
