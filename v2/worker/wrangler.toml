@@ -1,0 +1,13 @@
+name = "ekhaya-scents-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-16"
+workers_dev = true
+
+[vars]
+APP_ENV = "development"
+ALLOWED_ORIGIN = "https://ekhayascents.co.za"
+
+# Configure api.ekhayascents.co.za as a Worker custom domain only
+# after staging acceptance and explicit DNS approval.
+# Store DATABASE_URL, SESSION_SECRET, PayFast credentials and email
+# provider credentials with the wrangler secrets command; never commit them.
