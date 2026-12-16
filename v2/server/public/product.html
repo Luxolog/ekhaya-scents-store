@@ -41,18 +41,24 @@ const optionLabel=o=>{
   if(!variants.length){
    const label=p.product_type==="variable"?"Product options have not been configured yet.":"Quantity";
    picker.innerHTML='<p class="variant-empty">'+label+'</p><div class="single-buy"><strong>'+money(productPrice(p))+' each</strong><label>Quantity <input id="single-qty" type="number" min="0" max="99" value="0" inputmode="numeric"></label><button class="button button-gold" id="single-add" '+(p.stock_status==="in_stock"?"":"disabled")+'>Add to bag</button></div>';
-   document.getElementById("single-add").addEventListener("click",()=>{const qty=Math.max(0,Math.min(99,Math.floor(Number(document.getElementById("single-qty").value)||0)));if(!qty)return;addToBag({id:String(p.id),name:p.name,price:productPrice(p),qty});});
+   document.getElementById("single-add").addEventListener("click",()=>{const qty=Math.max(0,Math.min(99,Math.floor(Number(document.getElementById("single-qty").value)||0)));if(!qty)return;addToBag({product_id:Number(p.id),variant_id:null,name:p.name,qty});});
   }else{
    picker.innerHTML='<div class="variant-table-wrap"><table class="variant-table"><thead><tr><th>Size / style</th><th>Price each</th><th>Quantity</th></tr></thead><tbody>'+variants.map((v,i)=>'<tr><td>'+esc(v.label)+'</td><td>'+(v.price>0?money(v.price):'Price to be confirmed')+'</td><td><input class="variant-qty" type="number" min="0" max="99" value="0" inputmode="numeric" aria-label="Quantity for '+esc(v.label)+'" data-index="'+i+'"></td></tr>').join("")+'</tbody></table></div><button class="button button-gold" id="add-selected">Add selected to bag</button>';
    document.getElementById("add-selected").addEventListener("click",()=>{
     const inputs=[...picker.querySelectorAll(".variant-qty")];let added=0;
-    inputs.forEach(input=>{const qty=Math.max(0,Math.min(99,Math.floor(Number(input.value)||0)));if(!qty)return;const v=variants[Number(input.dataset.index)];if(v.stock!=="in_stock")return;addToBag({id:String(p.id)+"-variant-"+v.id,name:p.name+" — "+v.label,price:v.price,qty});added+=qty;});
+    inputs.forEach(input=>{const qty=Math.max(0,Math.min(99,Math.floor(Number(input.value)||0)));if(!qty)return;const v=variants[Number(input.dataset.index)];if(v.stock!=="in_stock")return;addToBag({product_id:Number(p.id),variant_id:Number(v.id),name:p.name+" — "+v.label,qty});added+=qty;});
     document.getElementById("bag-note").textContent=added?"Added "+added+" item(s) to your bag. You can continue shopping.":"Enter a quantity for at least one available size.";
    });
   }
  }catch(e){document.getElementById("name").textContent="Product not found";document.getElementById("description").textContent="This product may be unavailable or the catalogue is not yet connected.";}
 })();
 function addToBag(item){
- try{const key="ekhaya_store_cart_v1";const rows=JSON.parse(localStorage.getItem(key)||"[]");const found=rows.find(x=>String(x.id)===item.id);if(found)found.qty=Math.min(99,Number(found.qty||0)+item.qty);else rows.push(item);localStorage.setItem(key,JSON.stringify(rows));document.getElementById("bag-note").textContent="Added to your bag on this device. Secure checkout will be enabled after order and payment integration are tested.";}catch(e){document.getElementById("bag-note").textContent="We couldn't save your bag on this device. Please try again.";}
+ try{
+  const key="ekhaya_store_cart_v1";const rows=JSON.parse(localStorage.getItem(key)||"[]");
+  const found=rows.find(x=>Number(x.product_id)===item.product_id&&Number(x.variant_id||0)===Number(item.variant_id||0));
+  if(found)found.qty=Math.min(20,Number(found.qty||0)+item.qty);
+  else rows.push({product_id:item.product_id,variant_id:item.variant_id,name:item.name,qty:item.qty});
+  localStorage.setItem(key,JSON.stringify(rows));
+  document.getElementById("bag-note").textContent="Added to your bag. Product prices and availability will be confirmed securely at checkout.";
+ }catch(e){document.getElementById("bag-note").textContent="We couldn't save your bag on this device. Please try again.";}
 }
-</script></body></html>
