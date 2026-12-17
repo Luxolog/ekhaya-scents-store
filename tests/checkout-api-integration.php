@@ -75,7 +75,7 @@ try {
  $assert(str_contains($cookie,'ekhaya_session='),'expected Ekhaya session cookie name');
  // Prove the cookie actually resumes the same PHP session before attempting a CSRF-protected POST.
  $resumed=$http('/api/auth/csrf','GET',[],$cookie);
- fwrite(STDERR,'SESSION DEBUG cookie='.json_encode($cookie).' first_headers='.json_encode($csrf[2]).' resumed_headers='.json_encode($resumed[2]).' serverlog='.(@file_get_contents($serverLog)?:'')."\\n");\n $assert($resumed[0]===200 && hash_equals((string)$csrf[1]['csrf_token'],(string)($resumed[1]['csrf_token']??'')),'session cookie resumes CSRF session (HTTP '.$resumed[0].'; token_match='.(isset($resumed[1]['csrf_token'])&&hash_equals((string)$csrf[1]['csrf_token'],(string)$resumed[1]['csrf_token'])?'yes':'no').'; response='.json_encode($resumed[1]).')');
+ fwrite(STDERR, 'SESSION DEBUG cookie=' . json_encode($cookie) . ' first_headers=' . json_encode($csrf[2]) . ' resumed_headers=' . json_encode($resumed[2]) . ' serverlog=' . (@file_get_contents($serverLog) ?: '') . "\\n");\n $assert($resumed[0]===200 && hash_equals((string)$csrf[1]['csrf_token'],(string)($resumed[1]['csrf_token']??'')),'session cookie resumes CSRF session (HTTP '.$resumed[0].'; token_match='.(isset($resumed[1]['csrf_token'])&&hash_equals((string)$csrf[1]['csrf_token'],(string)$resumed[1]['csrf_token'])?'yes':'no').'; response='.json_encode($resumed[1]).')');
  $post=static function(array $data) use ($cookie,$csrf,$http) {
   return $http('/api/checkout/create','POST',$data,$cookie,(string)$csrf[1]['csrf_token']);
  };
