@@ -67,7 +67,7 @@ try {
  };
  $payload=['items'=>[['product_id'=>990001,'quantity'=>2]],'fulfilment_method'=>'collection','first_name'=>'QA','last_name'=>'Buyer','email'=>'qa-buyer@example.test','phone'=>'0820000000'];
  $created=$post($payload);
- $assert($created[0]===201 && ($created[1]['ok']??false)===true,'real checkout API creates Sandbox checkout order');
+ $assert($created[0]===201 && ($created[1]['ok']??false)===true,'real checkout API creates Sandbox checkout order (HTTP '.$created[0].'; error='.($created[1]['error']??'none').'; response='.json_encode($created[1]).')');
  $assert($created[1]['subtotal']==='240.00' && $created[1]['grand_total']==='240.00','server catalogue price and collection total are authoritative');
  $assert(str_starts_with((string)$created[1]['order_number'],'ES'),'checkout returns generated order reference');
  $q=$pdo->prepare('SELECT id,status,subtotal,shipping_total,grand_total,payment_method FROM orders WHERE order_number=?');
