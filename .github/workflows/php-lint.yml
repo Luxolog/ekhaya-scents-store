@@ -2,7 +2,7 @@ name: PHP backend syntax and checkout regression checks
 
 on:
   push:
-    branches: [ekhaya-platform-v2]
+    branches: [ekhaya-platform-v2, feature/v2-storefront-pagination]
     paths:
       - 'v2/server/**/*.php'
       - 'v2/database/**/*.sql'
