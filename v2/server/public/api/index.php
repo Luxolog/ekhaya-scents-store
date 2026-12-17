@@ -512,6 +512,10 @@ try {
   if($fulfilment==='delivery' && (!$b['address_1']||!$b['city']||!$b['province']||!$b['postcode'])) $json(['ok'=>false,'error'=>'delivery_address_required'],422);
   $customerId=(int)($_SESSION['customer_id']??0);
   if($customerId){$q=$db()->prepare("SELECT id,email,first_name,last_name,phone FROM customers WHERE id=? AND account_status='active' AND email_verified_at IS NOT NULL");$q->execute([$customerId]);$c=$q->fetch();if(!$c)$json(['ok'=>false,'error'=>'authentication_required'],401);$b['email']=$c['email'];$b['first_name']=$b['first_name']?:($c['first_name']??'');$b['last_name']=$b['last_name']?:($c['last_name']??'');$b['phone']=$b['phone']?:($c['phone']??'');}else{$customerId=null;}
+  // Fail closed before creating an order if sandbox checkout is unavailable.
+  $pf=PayFast::settings($config);
+  if(!$pf['sandbox']) $json(['ok'=>false,'error'=>'live_payments_disabled_during_testing'],503);
+  if($pf['merchant_id']===''||$pf['merchant_key']==='') $json(['ok'=>false,'error'=>'payfast_sandbox_not_configured'],503);
   $normal=[]; $subtotal=0.0;
   $grouped=[]; foreach($items as $cartItem){if(!is_array($cartItem))$json(['ok'=>false,'error'=>'invalid_cart_item'],422);$gp=filter_var($cartItem['product_id']??null,FILTER_VALIDATE_INT);$gv=isset($cartItem['variant_id'])&&$cartItem['variant_id']!==''?filter_var($cartItem['variant_id'],FILTER_VALIDATE_INT):0;$gq=filter_var($cartItem['quantity']??null,FILTER_VALIDATE_INT);if($gp===false||$gp<1||$gv===false||$gq===false||$gq<1||$gq>20)$json(['ok'=>false,'error'=>'invalid_cart_item'],422);$key=$gp.':'.$gv;$grouped[$key]=['product_id'=>$gp,'variant_id'=>$gv?:null,'quantity'=>($grouped[$key]['quantity']??0)+$gq];if($grouped[$key]['quantity']>20)$json(['ok'=>false,'error'=>'quantity_limit_exceeded'],422);} $items=array_values($grouped);
   $db()->beginTransaction();
@@ -558,7 +562,6 @@ try {
    $db()->commit();
   } catch(DomainException $e) { if($db()->inTransaction())$db()->rollBack(); $json(['ok'=>false,'error'=>$e->getMessage()],422); }
     catch(Throwable $e) { if($db()->inTransaction())$db()->rollBack(); throw $e; }
-  $pf=PayFast::settings($config); if(!$pf['sandbox']) $json(['ok'=>false,'error'=>'live_payments_disabled_during_testing'],503);
   $payAddress=['first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'email'=>$b['email'],'phone'=>$b['phone']];
   $fields=PayFast::checkoutFields($pf,['order_number'=>$orderNo,'grand_total'=>$grand],$payAddress,(string)$config['app']['base_url']);
   $json(['ok'=>true,'order_number'=>$orderNo,'subtotal'=>number_format($subtotal,2,'.',''),'shipping'=>number_format($shipping,2,'.',''),'fulfilment_method'=>$fulfilment,'delivery_estimate'=>$fulfilment==='delivery'?'2–3 days':null,'grand_total'=>number_format($grand,2,'.',''),'payment_url'=>'https://'.$pf['host'].'/eng/process','payment_fields'=>$fields],201);
