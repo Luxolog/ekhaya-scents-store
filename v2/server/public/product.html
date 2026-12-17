@@ -40,13 +40,13 @@ const optionLabel=o=>{
   const picker=document.getElementById("variant-picker");
   if(!variants.length){
    const label=p.product_type==="variable"?"Product options have not been configured yet.":"Quantity";
-   picker.innerHTML='<p class="variant-empty">'+label+'</p><div class="single-buy"><strong>'+money(productPrice(p))+' each</strong><label>Quantity <input id="single-qty" type="number" min="0" max="99" value="0" inputmode="numeric"></label><button class="button button-gold" id="single-add" '+(p.stock_status==="in_stock"?"":"disabled")+'>Add to bag</button></div>';
-   document.getElementById("single-add").addEventListener("click",()=>{const qty=Math.max(0,Math.min(99,Math.floor(Number(document.getElementById("single-qty").value)||0)));if(!qty)return;addToBag({product_id:Number(p.id),variant_id:null,name:p.name,qty});});
+   picker.innerHTML='<p class="variant-empty">'+label+'</p><div class="single-buy"><strong>'+money(productPrice(p))+' each</strong><label>Quantity <input id="single-qty" type="number" min="0" max="20" value="0" inputmode="numeric"></label><button class="button button-gold" id="single-add" '+(p.stock_status==="in_stock"?"":"disabled")+'>Add to bag</button></div>';
+   document.getElementById("single-add").addEventListener("click",()=>{const qty=Math.max(0,Math.min(20,Math.floor(Number(document.getElementById("single-qty").value)||0)));if(!qty)return;addToBag({product_id:Number(p.id),variant_id:null,name:p.name,qty});});
   }else{
-   picker.innerHTML='<div class="variant-table-wrap"><table class="variant-table"><thead><tr><th>Size / style</th><th>Price each</th><th>Quantity</th></tr></thead><tbody>'+variants.map((v,i)=>'<tr><td>'+esc(v.label)+'</td><td>'+(v.price>0?money(v.price):'Price to be confirmed')+'</td><td><input class="variant-qty" type="number" min="0" max="99" value="0" inputmode="numeric" aria-label="Quantity for '+esc(v.label)+'" data-index="'+i+'"></td></tr>').join("")+'</tbody></table></div><button class="button button-gold" id="add-selected">Add selected to bag</button>';
+   picker.innerHTML='<div class="variant-table-wrap"><table class="variant-table"><thead><tr><th>Size / style</th><th>Price each</th><th>Quantity</th></tr></thead><tbody>'+variants.map((v,i)=>'<tr><td>'+esc(v.label)+'</td><td>'+(v.price>0?money(v.price):'Price to be confirmed')+'</td><td><input class="variant-qty" type="number" min="0" max="20" value="0" inputmode="numeric" aria-label="Quantity for '+esc(v.label)+'" data-index="'+i+'"></td></tr>').join("")+'</tbody></table></div><button class="button button-gold" id="add-selected">Add selected to bag</button>';
    document.getElementById("add-selected").addEventListener("click",()=>{
     const inputs=[...picker.querySelectorAll(".variant-qty")];let added=0;
-    inputs.forEach(input=>{const qty=Math.max(0,Math.min(99,Math.floor(Number(input.value)||0)));if(!qty)return;const v=variants[Number(input.dataset.index)];if(v.stock!=="in_stock")return;addToBag({product_id:Number(p.id),variant_id:Number(v.id),name:p.name+" — "+v.label,qty});added+=qty;});
+    inputs.forEach(input=>{const qty=Math.max(0,Math.min(20,Math.floor(Number(input.value)||0)));if(!qty)return;const v=variants[Number(input.dataset.index)];if(v.stock!=="in_stock")return;addToBag({product_id:Number(p.id),variant_id:Number(v.id),name:p.name+" — "+v.label,qty});added+=qty;});
     document.getElementById("bag-note").textContent=added?"Added "+added+" item(s) to your bag. You can continue shopping.":"Enter a quantity for at least one available size.";
    });
   }
