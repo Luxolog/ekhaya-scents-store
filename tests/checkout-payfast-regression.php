@@ -63,4 +63,14 @@ $assert(str_contains($api, "paid_stock_review") && str_contains($api, "stockOk")
 $payfastSource = file_get_contents(__DIR__ . '/../v2/server/src/PayFast.php');
 $assert(is_string($payfastSource) && str_contains($payfastSource, "self::validSourceIp") && str_contains($payfastSource, "/eng/query/validate"), 'PayFast verifier must check source IP and server-side validation response.');
 
-echo "PASS: {$checks} checkout/PayFast regression checks\n";
+
+$checkoutPage = file_get_contents(__DIR__ . '/../v2/server/public/checkout.html');
+$assert(is_string($checkoutPage), 'Browser checkout page must be readable.');
+$assert(str_contains($checkoutPage, 'credentials:"same-origin"') && str_contains($checkoutPage, 'X-CSRF-Token'), 'Browser checkout must use same-origin session credentials and API CSRF token.');
+$assert(str_contains($checkoutPage, 'result.payment_url') && str_contains($checkoutPage, 'result.payment_fields') && str_contains($checkoutPage, 'pay.submit()'), 'Browser checkout must POST API-returned PayFast URL and hidden fields rather than rebuilding payment data.');
+$assert(str_contains($checkoutPage, 'Collection — Free (address to be confirmed)') && str_contains($checkoutPage, 'no collection address is published yet'), 'Customer checkout must clearly disclose collection address is unconfirmed and unpublished.');
+$assert(str_contains($checkoutPage, 'delivery.hidden=v!=="delivery"'), 'Delivery address fields must be hidden for collection.');
+$assert(str_contains($api, "'collection_address'=>$collectionAddress") && str_contains($api, "'fulfilment_method'=>'collection'"), 'Collection address is stored only in order fulfilment snapshot, not exposed in checkout response.');
+$assert(str_contains($api, "if($status==='COMPLETE'&&$locked&&$locked['status']==='pending_payment')"), 'ITN stock decrement and paid transition must only execute once from pending_payment state.');
+$assert(str_contains($api, "ON DUPLICATE KEY UPDATE verification_status='verified'") && str_contains($api, "$ref.':'.$status"), 'Repeated same-status ITNs must reuse their event idempotency key.');
+\necho "PASS: {$checks} checkout/PayFast regression checks\n";
