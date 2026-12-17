@@ -44,13 +44,28 @@ for($attempt=0;$attempt<30;$attempt++){
 }
 $assert($ready,'real API test server becomes ready');
 $http=static function(string $path,string $method='GET',array $payload=[],string $cookie='',string $csrfToken='') {
- $headers="Content-Type: application/json\r\n";
- if($cookie!=='')$headers.="Cookie: ".$cookie."\r\n";
- if($csrfToken!=='')$headers.="X-CSRF-Token: ".$csrfToken."\r\n";
- $ctx=stream_context_create(['http'=>['method'=>$method,'header'=>$headers,'content'=>$method==='GET'?'':json_encode($payload),'ignore_errors'=>true,'timeout'=>5]]);
- $body=file_get_contents('http://127.0.0.1:18765'.$path,false,$ctx);
- $status=0; foreach($http_response_header??[] as $h) if(preg_match('/^HTTP\\/\\S+ (\\d+)/',$h,$m))$status=(int)$m[1];
- return [$status,json_decode((string)$body,true),$http_response_header??[]];
+ $headers=['Accept: application/json','Content-Type: application/json'];
+ if($cookie!=='')$headers[]='Cookie: '.$cookie;
+ if($csrfToken!=='')$headers[]='X-CSRF-Token: '.$csrfToken;
+ $ch=curl_init('http://127.0.0.1:18765'.$path);
+ curl_setopt_array($ch,[
+  CURLOPT_RETURNTRANSFER=>true,
+  CURLOPT_HEADER=>true,
+  CURLOPT_HTTPHEADER=>$headers,
+  CURLOPT_CUSTOMREQUEST=>$method,
+  CURLOPT_POSTFIELDS=>$method==='GET'?null:json_encode($payload,JSON_THROW_ON_ERROR),
+  CURLOPT_CONNECTTIMEOUT=>3,
+  CURLOPT_TIMEOUT=>8,
+ ]);
+ $raw=curl_exec($ch);
+ if($raw===false){$error=curl_error($ch);curl_close($ch);throw new RuntimeException('Checkout API HTTP client failed: '.$error);}
+ $status=(int)curl_getinfo($ch,CURLINFO_RESPONSE_CODE);
+ $headerSize=(int)curl_getinfo($ch,CURLINFO_HEADER_SIZE);
+ curl_close($ch);
+ $rawHeaders=substr($raw,0,$headerSize);
+ $body=substr($raw,$headerSize);
+ $responseHeaders=preg_split('/\\r?\\n/',trim($rawHeaders))?:[];
+ return [$status,json_decode($body,true),$responseHeaders];
 };
 try {
  $csrf=$http('/api/auth/csrf');
