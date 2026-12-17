@@ -74,9 +74,8 @@ function renderCart(){
  document.getElementById("cartItems").innerHTML=items.length?items.map(p=>'<div class="cart-line"><span>'+esc(p.name)+' × '+p.qty+'</span><span><button data-remove="'+esc(p.product_id+":"+ (p.variant_id||"simple"))+'" aria-label="Remove '+esc(p.name)+'">×</button></span></div>').join(""):'<p class="empty-cart">Your bag is waiting for something special.</p>';
 }
 document.addEventListener("click",e=>{
- const add=e.target.closest("[data-add]");
- if(add){const p=catalogue.find(x=>String(x.id)===add.dataset.add);if(p){if(p.stock_status!=="in_stock")return;const current=cart.get(String(p.id))||{id:String(p.id),name:p.name,price:productPrice(p),qty:0};current.qty=Math.min(99,current.qty+1);cart.set(String(p.id),current);saveCart();renderCart();openCart();}}
- const remove=e.target.closest("[data-remove]");if(remove){cart.delete(remove.dataset.remove);saveCart();renderCart();}
+ const remove=e.target.closest("[data-remove]");
+ if(remove){cart.delete(remove.dataset.remove);saveCart();renderCart();}
 });
 document.addEventListener("click",e=>{const page=e.target.closest("[data-page-grid]");if(page){cataloguePages[page.dataset.pageGrid]=Number(page.dataset.page)||1;renderProducts();const target=page.dataset.pageGrid==="fragrance"?"fragranceGrid":page.dataset.pageGrid==="home"?"homeGrid":"supplyGrid";document.getElementById(target)?.scrollIntoView({behavior:"smooth",block:"start"});return;}const b=e.target.closest("[data-category]");if(b){activeCategory=b.dataset.category;resetCataloguePages();renderProducts();}const gender=e.target.closest("[data-filter]");if(gender){document.querySelectorAll("[data-filter]").forEach(x=>x.classList.remove("active"));gender.classList.add("active");resetCataloguePages();renderProducts();}});
 const searchInput=document.getElementById("catalogueSearch");if(searchInput)searchInput.addEventListener("input",()=>{searchTerm=searchInput.value.trim();resetCataloguePages();renderProducts();});
