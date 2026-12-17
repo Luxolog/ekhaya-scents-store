@@ -44,9 +44,9 @@ for($attempt=0;$attempt<30;$attempt++){
 }
 $assert($ready,'real API test server becomes ready');
 $http=static function(string $path,string $method='GET',array $payload=[],string $cookie='',string $csrfToken='') {
- $headers="Content-Type: application/json\\r\\n";
- if($cookie!=='')$headers.="Cookie: ".$cookie."\\r\\n";
- if($csrfToken!=='')$headers.="X-CSRF-Token: ".$csrfToken."\\r\\n";
+ $headers="Content-Type: application/json\r\n";
+ if($cookie!=='')$headers.="Cookie: ".$cookie."\r\n";
+ if($csrfToken!=='')$headers.="X-CSRF-Token: ".$csrfToken."\r\n";
  $ctx=stream_context_create(['http'=>['method'=>$method,'header'=>$headers,'content'=>$method==='GET'?'':json_encode($payload),'ignore_errors'=>true,'timeout'=>5]]);
  $body=file_get_contents('http://127.0.0.1:18765'.$path,false,$ctx);
  $status=0; foreach($http_response_header??[] as $h) if(preg_match('/^HTTP\\/\\S+ (\\d+)/',$h,$m))$status=(int)$m[1];
