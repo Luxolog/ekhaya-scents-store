@@ -26,6 +26,7 @@ $config = [
  'app'=>['environment'=>'test','base_url'=>'http://127.0.0.1:18765','timezone'=>'Africa/Johannesburg','allowed_origins'=>[]],
  'database'=>['host'=>'127.0.0.1','port'=>'3306','name'=>getenv('EKHAYA_TEST_DB_NAME') ?: 'ekhaya_checkout_qa','user'=>$user,'password'=>$password],
  'security'=>['rate_limit_secret'=>'integration-test-secret','admin_emails'=>[]],
+ 'fulfilment'=>['delivery_fee'=>'99.00','delivery_estimate'=>'2-3 days','collection_address'=>'QA collection point'],
  'payfast'=>['environment'=>'sandbox','merchant_id'=>'sandbox-test-merchant','merchant_key'=>'sandbox-test-key','passphrase'=>'sandbox-test-passphrase']
 ];
 file_put_contents($configPath, "<?php\nreturn " . var_export($config,true) . ";\n");
