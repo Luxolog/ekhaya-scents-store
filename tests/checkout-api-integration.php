@@ -30,7 +30,7 @@ $config = [
 ];
 file_put_contents($configPath, "<?php\nreturn " . var_export($config,true) . ";\n");
 $serverLog = sys_get_temp_dir() . '/ekhaya-api-qa-server.log';
-$server = proc_open([PHP_BINARY,'-S','127.0.0.1:18765','-t',$privateRoot.'/public'],[0=>['pipe','r'],1=>['file',$serverLog,'a'],2=>['file',$serverLog,'a']],$pipes,$privateRoot);
+$server = proc_open([PHP_BINARY,'-S','127.0.0.1:18765','-t',$privateRoot.'/public',$privateRoot.'/public/api/index.php'],[0=>['pipe','r'],1=>['file',$serverLog,'a'],2=>['file',$serverLog,'a']],$pipes,$privateRoot);
 if (!is_resource($server)) { unlink($configPath); throw new RuntimeException('Could not start test API server'); }
 $checks=0;
 $assert=static function(bool $ok,string $msg) use (&$checks):void { ++$checks; if(!$ok){fwrite(STDERR,"FAIL: ".$msg."\n");exit(1);} };
