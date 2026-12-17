@@ -35,6 +35,14 @@ $server = proc_open([PHP_BINARY,'-S','127.0.0.1:18765','-t',$privateRoot.'/publi
 if (!is_resource($server)) { unlink($configPath); throw new RuntimeException('Could not start test API server'); }
 $checks=0;
 $assert=static function(bool $ok,string $msg) use (&$checks):void { ++$checks; if(!$ok){fwrite(STDERR,"FAIL: ".$msg."\n");exit(1);} };
+// PHP's built-in server starts asynchronously; wait for the real API socket before testing.
+$ready=false;
+for($attempt=0;$attempt<30;$attempt++){
+ $socket=@fsockopen('127.0.0.1',18765,$errno,$errstr,0.2);
+ if($socket){fclose($socket);$ready=true;break;}
+ usleep(100000);
+}
+$assert($ready,'real API test server becomes ready');
 $http=static function(string $path,string $method='GET',array $payload=[],string $cookie='') {
  $headers="Content-Type: application/json\r\n";
  if($cookie!=='')$headers.="Cookie: ".$cookie."\r\n";
