@@ -57,3 +57,14 @@ jobs:
           EKHAYA_TEST_DB_USER: root
           EKHAYA_TEST_DB_PASSWORD: test-root-password
         run: php tests/mysql-checkout-transaction.php
+      - name: Install V2 schema in disposable CI database
+        env:
+          MYSQL_PWD: test-root-password
+        run: mysql --host=127.0.0.1 --user=root ekhaya_checkout_qa < v2/database/schema.sql
+      - name: Exercise real checkout API against disposable MySQL
+        env:
+          EKHAYA_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=ekhaya_checkout_qa;charset=utf8mb4
+          EKHAYA_TEST_DB_NAME: ekhaya_checkout_qa
+          EKHAYA_TEST_DB_USER: root
+          EKHAYA_TEST_DB_PASSWORD: test-root-password
+        run: php tests/checkout-api-integration.php
