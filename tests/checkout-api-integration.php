@@ -23,7 +23,7 @@ $pdo->exec("INSERT INTO products (id,sku,name,slug,product_type,status,regular_p
 $privateRoot = dirname(__DIR__) . '/v2/server';
 $configPath = $privateRoot . '/config.local.php';
 $config = [
- 'app'=>['environment'=>'test','base_url'=>'http://127.0.0.1:18765','timezone'=>'Africa/Johannesburg','allowed_origins'=>[]],
+ 'app'=>['environment'=>'test','base_url'=>'http://127.0.0.1:18765','timezone'=>'Africa/Johannesburg','allowed_origins'=>[],'session_cookie_secure'=>false],
  'database'=>['host'=>'127.0.0.1','port'=>'3306','name'=>getenv('EKHAYA_TEST_DB_NAME') ?: 'ekhaya_checkout_qa','user'=>$user,'password'=>$password],
  'security'=>['rate_limit_secret'=>'integration-test-secret','admin_emails'=>[]],
  'fulfilment'=>['delivery_fee'=>'99.00','delivery_estimate'=>'2-3 days','collection_address'=>'QA collection point'],
