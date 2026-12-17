@@ -1,230 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Ekhaya Scents — The Scent of Origin. Signature fragrances and home fragrance.">
-<title>Ekhaya Scents | The Scent of Origin</title>
-<link rel="stylesheet" href="styles.css">
-<link rel="icon" type="image/png" href="assets/Ekhaya%20Scents%20Logo%20Gold.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ekhaya Scents — The Scent of Origin. Our online fragrance experience is being crafted.">
+  <meta name="robots" content="index,follow">
+  <title>Ekhaya Scents | Coming Soon</title>
+  <link rel="icon" type="image/png" href="assets/Ekhaya%20Scents%20Logo%20Gold.png">
+  <style>
+    :root { color-scheme: dark; --gold:#c9a45c; --black:#090909; --muted:#b7b0a4; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:radial-gradient(ellipse at 50% 35%,#242018 0%,#10100e 42%,var(--black) 78%); color:#f6f1e7; font-family:Georgia,'Times New Roman',serif; }
+    header { padding:28px 22px; text-align:center; }
+    .logo { width:min(220px,62vw); height:auto; }
+    main { flex:1; display:flex; align-items:center; justify-content:center; padding:30px 22px 70px; text-align:center; }
+    .content { max-width:720px; }
+    .eyebrow { color:var(--gold); letter-spacing:.28em; text-transform:uppercase; font:12px/1.8 Arial,sans-serif; }
+    h1 { font-size:clamp(38px,7vw,72px); font-weight:normal; line-height:1.08; margin:20px 0; }
+    h1 span { color:var(--gold); font-style:italic; }
+    .rule { width:70px; height:1px; background:var(--gold); margin:28px auto; }
+    p { color:var(--muted); font:16px/1.8 Arial,sans-serif; margin:0 auto; max-width:560px; }
+    .status { margin-top:32px; display:inline-block; border:1px solid rgba(201,164,92,.55); padding:12px 20px; color:var(--gold); letter-spacing:.12em; text-transform:uppercase; font:11px Arial,sans-serif; }
+    .contact { margin-top:30px; font-size:15px; }
+    .contact a { color:var(--gold); text-decoration:none; }
+    footer { text-align:center; padding:20px; color:#817b70; font:11px Arial,sans-serif; letter-spacing:.08em; }
+  </style>
 </head>
 <body>
-<div class="announcement">THE SCENT OF ORIGIN</div>
-
-<header>
-  <a class="brand" href="#home"><img src="assets/Ekhaya%20Scents%20Logo%20Gold.png" alt="Ekhaya Scents" class="brand-logo"></a>
-  <nav>
-    <a href="#shop">Shop</a>
-    <a href="#origin">Origin</a>
-    <a href="#home-fragrance">Home Fragrance</a>
-    <a href="#about">Our Story</a>
-    <a href="loyalty-rewards.html">Rewards</a>
-    <a href="reseller.html">Resellers</a>
-     <a href="partner-pos-prototype.html">Partner POS Demo</a>
-  </nav>
-  <div class="header-actions">
-    <a class="reseller-link" href="reseller.html">RESELLER</a><button id="searchToggle" aria-label="Search">⌕</button><button id="cartBtn" aria-label="Open cart">🛒 <b id="cartCount">0</b></button>
-  </div>
-</header><div id="searchPanel" class="search-panel"><div class="search-inner"><label for="searchInput">SEARCH EKHAYA SCENTS</label><div class="search-box"><input id="searchInput" type="search" placeholder="Search fragrances, car perfumes, reed diffusers..." autocomplete="off"><button id="clearSearch" type="button">Clear</button></div></div></div>
-
-<main id="home">
-  <section class="hero">
-    <div class="hero-copy">
-      <p class="eyebrow">EKHAYA SCENTS • SOUTH AFRICA</p>
-      <h1>The Scent<br><i>of Origin.</i></h1>
-      <p>Signature fragrances and home scents crafted around identity, memory and the moments that make us who we are.</p>
-      <a class="btn" href="#shop">Shop fragrances</a>
-    </div>
-    <div class="hero-image">
-      <img src="assets/Isibindi%202.png" alt="Origin Isibindi fragrance">
-      <div class="hero-badge">
-        <span>EKHAYA SCENTS</span>
-        <strong>WE CREATE IT.</strong>
-        <small>CRAFTED • BLENDED • REFINED</small>
-      </div>
-    </div>
-  </section>
-
-  <section class="category-strip" aria-label="Shop categories"><a href="#shop" data-category="him"><span>01</span><strong>FOR HIM</strong><small>Signature men’s fragrances</small></a><a href="#shop" data-category="her"><span>02</span><strong>FOR HER</strong><small>Signature women’s fragrances</small></a><a href="#shop" data-category="home"><span>03</span><strong>HOME</strong><small>Reed diffusers</small></a><a href="#shop" data-category="car"><span>04</span><strong>CAR</strong><small>Every drive, your signature</small></a></section><section class="shop-section section" id="shop">
-    <div class="section-heading">
-      <p class="eyebrow">THE COLLECTION</p>
-      <h2>Shop the collection</h2>
-      <p>Discover signature Origin fragrances and selected Ekhaya home scents.</p>
-    </div>
-    <div class="shop-search"><span>⌕</span><input id="shopSearch" type="search" placeholder="Search products..." autocomplete="off"></div><div class="pills">
-      <button class="active" data-filter="all">All</button>
-      <button data-filter="origin">Origin</button>
-      <button data-filter="car">Car Perfume</button>
-      <button data-filter="home">Home Fragrance</button>
-      <button data-filter="bundle">Bundles</button>
-    </div>
-    <div id="products" class="grid"></div>
-  </section>
-
-  <section class="origin" id="origin">
-    <div>
-      <p class="eyebrow">ORIGIN BY EKHAYA</p>
-      <h2>Signature scents.<br>Human truths.</h2>
-      <p>Our personal fragrance collection. Signature compositions named in isiXhosa, each built around a human truth.</p>
-      <a class="btn light" href="#shop">Explore Origin</a>
-    </div>
-    <div class="names" aria-label="Origin signature scents">
-      <button type="button" class="scent-name" data-scent="isibindi">ISIBINDI</button>
-      <button type="button" class="scent-name" data-scent="umoya">UMOYA</button>
-      <button type="button" class="scent-name" data-scent="amandla">AMANDLA</button>
-      <button type="button" class="scent-name" data-scent="ulonwabo">ULONWABO</button>
-      <button type="button" class="scent-name" data-scent="ubulumko">UBULUMKO</button>
-      <button type="button" class="scent-name" data-scent="ubunono">UBUNONO</button>
-    </div>
-  </section>
-
-  <section class="campaign">
-    <div class="campaign-image">
-      <img src="assets/Ubunono%203.png" alt="Origin fragrance campaign">
-    </div>
-    <div class="campaign-copy">
-      <p class="eyebrow">FIND YOUR SIGNATURE</p>
-      <h2>Wear it.<br><i>Live it.</i></h2>
-      <p>Every Origin fragrance carries a name, a meaning and a story. Choose the scent that speaks to you.</p>
-      <a class="btn" href="#shop">Shop Origin</a>
-    </div>
-  </section>
-
-  <section class="section split" id="home-fragrance">
-    <div class="room">
-      <img src="assets/Reed%20Diffuser.jpeg" alt="Ekhaya Scents Reed Diffuser">
-      <div class="room-overlay">
-        <b>EKHAYA</b>
-        <strong>Make home<br>feel like home.</strong>
-      </div>
-    </div>
-    <div>
-      <p class="eyebrow">HOME FRAGRANCE</p>
-      <h2>Bring the scent home.</h2>
-      <p>Reed diffusers and car perfumes designed to make everyday spaces feel like home.</p>
-      <a href="#shop" class="link">Shop home fragrance →</a>
-    </div>
-  </section>
-
-
-  <section class="reviews section" id="reviews">
-    <div class="reviews-heading">
-      <p class="eyebrow">GOOGLE REVIEWS</p>
-      <h2>Your experience matters.</h2>
-      <p>Thank you for choosing Ekhaya Scents. Read what customers are saying and share your own honest experience with us on Google.</p>
-      <div class="review-stars" aria-label="Google reviews">★★★★★</div>
-      <a class="btn" href="https://g.page/r/Cc7UmlM_-9a5EBM/review" target="_blank" rel="noopener">Leave a Google Review</a>
-    </div>
-    <div class="review-card">
-      <span>EKHAYA SCENTS</span>
-      <strong>THE SCENT OF ORIGIN.</strong>
-      <p>Real customer experiences help people discover our fragrances with confidence.</p>
-      <a href="https://g.page/r/Cc7UmlM_-9a5EBM/review" target="_blank" rel="noopener">View / leave reviews on Google →</a>
-    </div>
-  </section>
-
-  <section class="story" id="about">
-    <div>
-      <p class="eyebrow">OUR STORY</p>
-      <h2>We don't simply<br><i>bottle fragrance.</i></h2>
-    </div>
-    <div>
-      <h3 class="story-tagline">WE DON'T SIMPLY BOTTLE FRAGRANCE. WE CREATE IT.</h3>
-      <p>At Ekhaya Scents, fragrance begins with an idea. We source carefully selected fragrance oils and ingredients, then formulate, blend and refine them into distinctive compositions — each one crafted to express something real.</p>
-    </div>
-  </section>
-</main>
-
-<footer>
-  <div class="footer-inner">
-    <div class="footer-brand">
-      <p class="footer-kicker">EKHAYA SCENTS</p>
-      <p class="footer-tagline">The Scent of Origin.</p>
-      <p class="footer-copy">A South African fragrance house creating signature scents for people, spaces and moments that matter.</p>
-    </div>
-    <div class="footer-links">
-      <div>
-        <h4>SHOP</h4>
-        <a href="#shop">Origin</a>
-        <a href="#shop">Car Perfume</a>
-        <a href="#shop">Home Fragrance</a>
-      </div>
-      <div>
-        <h4>EXPLORE</h4>
-        <a href="#about">Our Story</a>
-        <a href="#shop">Collection</a>
-        <a href="loyalty-rewards.html">Ekhaya Rewards</a>
-        <a href="reseller.html">Resellers</a>
-      </div>
-    </div>
-    <div class="footer-contact">
-      <h4>CONTACT</h4>
-      <a href="mailto:hello@ekhayascents.store">hello@ekhayascents.store</a>
-      <a href="https://wa.me/27648935154" target="_blank" rel="noopener">WhatsApp: 064 893 5154</a>
-      <a href="tel:+27648935154">Calls: 064 893 5154</a>
-    </div>
-  </div>
-  <div class="footer-bottom">
-    <span>© 2026 Ekhaya Scents. All rights reserved.</span>
-    <div>
-      <a href="return-refund-policy.html">Returns</a>
-      <a href="privacy-policy.html">Privacy</a>
-      <a href="terms-of-service.html">Terms</a>
-      <a href="shipping-policy.html">Shipping</a>
-    </div>
-  </div>
-</footer>
-
-<aside id="cart">
-  <div class="cart-head"><h3>Your cart</h3><button id="closeCart">×</button></div>
-  <div id="cartItems"></div>
-  <div class="cart-foot">
-    <div id="cartPromo" class="cart-promo"></div>
-    <div class="shipping-box"><p class="shipping-title">DELIVERY</p><label><input type="radio" name="shipping" value="75" checked> Locker to Locker <strong>R75.00</strong></label><label><input type="radio" name="shipping" value="105"> Store to Door <strong>R105.00</strong></label></div>
-    <div><span>Subtotal</span><b id="subtotal">R0.00</b></div>
-    <div><span>Delivery</span><b id="shippingTotal">R75.00</b></div>
-    <div class="cart-total"><span>Total</span><b id="cartTotal">R75.00</b></div>
-    <button class="btn full" id="checkout">Continue to checkout</button>
-    <button class="outline full" id="whatsapp">Order via WhatsApp</button>
-  </div>
-</aside>
-<div id="overlay"></div>
-
-<div id="checkoutModal" class="checkout-modal" aria-hidden="true">
-  <div class="checkout-backdrop" data-close-checkout></div>
-  <div class="checkout-card" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
-    <button class="checkout-close" type="button" data-close-checkout aria-label="Close checkout">×</button>
-    <p class="eyebrow">SECURE CHECKOUT</p>
-    <h2 id="checkoutTitle">Complete your order.</h2>
-    <p class="checkout-note">Your cart and selected delivery option will be carried into Payfast checkout.</p>
-    <form id="checkoutForm">
-      <label>Full name<input id="checkoutName" name="name" required autocomplete="name"></label>
-      <label>Email<input id="checkoutEmail" name="email" type="email" required autocomplete="email"></label>
-      <label style="display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.5;margin:12px 0"><input id="checkoutPrivacyAck" name="privacyAcknowledgement" type="checkbox" required style="width:18px;flex:0 0 18px;margin-top:3px"><span>I have read the <a href="privacy-policy.html" target="_blank" rel="noopener">Ekhaya Scents Privacy Notice</a> and understand how my order and contact details will be used to process this purchase. *</span></label>
-      <button class="btn full" type="submit">Continue to Payfast</button>
-      <p id="checkoutStatus" class="checkout-status" role="status"></p>
-    </form>
-  </div>
-</div>
-
-
-<div id="scentModal" class="scent-modal" aria-hidden="true">
-  <div class="scent-modal-backdrop" data-close-scent></div>
-  <div class="scent-modal-card" role="dialog" aria-modal="true" aria-labelledby="scentModalTitle">
-    <button class="scent-close" type="button" data-close-scent aria-label="Close scent details">×</button>
-    <p class="eyebrow">ORIGIN BY EKHAYA</p>
-    <h2 id="scentModalTitle">ISIBINDI</h2>
-    <p id="scentModalMeaning" class="scent-meaning">The Scent of Courage</p>
-    <p id="scentModalDescription" class="scent-description"></p>
-    <div class="note-grid">
-      <div><span>TOP NOTES</span><strong id="scentTop"></strong></div>
-      <div><span>HEART NOTES</span><strong id="scentHeart"></strong></div>
-      <div><span>BASE NOTES</span><strong id="scentBase"></strong></div>
-    </div>
-    <a id="scentShop" class="btn" href="#shop">Shop this scent</a>
-  </div>
-</div>
-<script src="site-config.js"></script>
-<script src="app.js"></script>
+  <header><img class="logo" src="assets/Ekhaya%20Scents%20Logo%20Gold.png" alt="Ekhaya Scents"></header>
+  <main><section class="content">
+    <div class="eyebrow">The Scent of Origin</div>
+    <h1>A new fragrance<br><span>experience is coming.</span></h1>
+    <div class="rule"></div>
+    <p>We’re carefully crafting a beautiful new online home for Ekhaya Scents and Origin by Ekhaya. Our signature fragrances and home scents will be available here soon.</p>
+    <div class="status">Our online store is being built</div>
+    <div class="contact">Need assistance or want to enquire? <br><a href="https://wa.me/27648935154">Chat with us on WhatsApp</a></div>
+  </section></main>
+  <footer>EKHAYA SCENTS · ELEGANCE IN EVERY DROP</footer>
 </body>
 </html>
