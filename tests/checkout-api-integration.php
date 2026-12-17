@@ -43,12 +43,13 @@ for($attempt=0;$attempt<30;$attempt++){
  usleep(100000);
 }
 $assert($ready,'real API test server becomes ready');
-$http=static function(string $path,string $method='GET',array $payload=[],string $cookie='') {
- $headers="Content-Type: application/json\r\n";
- if($cookie!=='')$headers.="Cookie: ".$cookie."\r\n";
+$http=static function(string $path,string $method='GET',array $payload=[],string $cookie='',string $csrfToken='') {
+ $headers="Content-Type: application/json\\r\\n";
+ if($cookie!=='')$headers.="Cookie: ".$cookie."\\r\\n";
+ if($csrfToken!=='')$headers.="X-CSRF-Token: ".$csrfToken."\\r\\n";
  $ctx=stream_context_create(['http'=>['method'=>$method,'header'=>$headers,'content'=>$method==='GET'?'':json_encode($payload),'ignore_errors'=>true,'timeout'=>5]]);
  $body=file_get_contents('http://127.0.0.1:18765'.$path,false,$ctx);
- $status=0; foreach($http_response_header??[] as $h) if(preg_match('/^HTTP\/\S+ (\d+)/',$h,$m))$status=(int)$m[1];
+ $status=0; foreach($http_response_header??[] as $h) if(preg_match('/^HTTP\\/\\S+ (\\d+)/',$h,$m))$status=(int)$m[1];
  return [$status,json_decode((string)$body,true),$http_response_header??[]];
 };
 try {
@@ -57,15 +58,10 @@ try {
  $cookie=''; foreach($csrf[2] as $h) if(stripos($h,'Set-Cookie:')===0)$cookie=trim(explode(';',$h)[0]);
  $assert($cookie!=='','API session cookie is issued');
  $assert(str_contains($cookie,'ekhaya_session='),'expected Ekhaya session cookie name');
- // The test server session is carried by cookie; token header/body is API's expected CSRF transport.
  $post=static function(array $data) use ($cookie,$csrf,$http) {
-  $headers="Content-Type: application/json\r\nX-CSRF-Token: ".$csrf[1]['csrf_token']."\r\nCookie: ".$cookie."\r\n";
-  $ctx=stream_context_create(['http'=>['method'=>'POST','header'=>$headers,'content'=>json_encode($data),'ignore_errors'=>true,'timeout'=>5]]);
-  $body=file_get_contents('http://127.0.0.1:18765/api/checkout/create',false,$ctx);
-  $status=0; foreach($http_response_header??[] as $h)if(preg_match('/^HTTP\/\S+ (\d+)/',$h,$m))$status=(int)$m[1];
-  return [$status,json_decode((string)$body,true)];
+  return $http('/api/checkout/create','POST',$data,$cookie,(string)$csrf[1]['csrf_token']);
  };
- $payload=['items'=>[['product_id'=>990001,'quantity'=>2]],'fulfilment_method'=>'collection','first_name'=>'QA','last_name'=>'Buyer','email'=>'qa-buyer@example.test','phone'=>'0820000000'];
+$payload=['items'=>[['product_id'=>990001,'quantity'=>2]],'fulfilment_method'=>'collection','first_name'=>'QA','last_name'=>'Buyer','email'=>'qa-buyer@example.test','phone'=>'0820000000'];
  $created=$post($payload);
  $assert($created[0]===201 && ($created[1]['ok']??false)===true,'real checkout API creates Sandbox checkout order (HTTP '.$created[0].'; error='.($created[1]['error']??'none').'; response='.json_encode($created[1]).')');
  $assert($created[1]['subtotal']==='240.00' && $created[1]['grand_total']==='240.00','server catalogue price and collection total are authoritative');
