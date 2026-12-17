@@ -15,6 +15,12 @@ return [
   'name'=>getenv('EKHAYA_DB_NAME') ?: '','user'=>getenv('EKHAYA_DB_USER') ?: '',
   'password'=>getenv('EKHAYA_DB_PASS') ?: '',
  ],
+ 'fulfilment'=>[
+  // Leave unset until the owner confirms delivery pricing, ETA and collection location.
+  'delivery_fee'=>getenv('EKHAYA_DELIVERY_FEE') ?: '',
+  'delivery_estimate'=>getenv('EKHAYA_DELIVERY_ESTIMATE') ?: '',
+  'collection_address'=>getenv('EKHAYA_COLLECTION_ADDRESS') ?: '',
+ ],
  'payfast'=>[
   'environment'=>getenv('PAYFAST_ENV') ?: 'sandbox',
   'merchant_id'=>getenv('PAYFAST_MERCHANT_ID') ?: '',
