@@ -72,5 +72,5 @@ $assert(str_contains($checkoutPage, 'Collection — Free (address to be confirme
 $assert(str_contains($checkoutPage, 'delivery.hidden=v!=="delivery"'), 'Delivery address fields must be hidden for collection.');
 $assert(str_contains($api, "'collection_address'=>$collectionAddress") && str_contains($api, "'fulfilment_method'=>'collection'"), 'Collection address is stored only in order fulfilment snapshot, not exposed in checkout response.');
 $assert(str_contains($api, 'if($status===\'COMPLETE\'&&$locked&&$locked[\'status\']===\'pending_payment\')'), 'ITN stock decrement and paid transition must only execute once from pending_payment state.');
-$assert(str_contains($api, \'ON DUPLICATE KEY UPDATE verification_status=\'verified\'\') && str_contains($api, \'$ref\') && str_contains($api, \'$status\'), 'Repeated same-status ITNs must reuse their event idempotency key.');
+$assert(str_contains($api, "ON DUPLICATE KEY UPDATE verification_status='verified'") && str_contains($api, '$ref') && str_contains($api, '$status'), 'Repeated same-status ITNs must reuse their event idempotency key.');
 \necho "PASS: {$checks} checkout/PayFast regression checks\n";
