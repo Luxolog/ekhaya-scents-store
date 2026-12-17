@@ -8,7 +8,7 @@ if (!is_string($schema) || $schema === '') {
     exit(1);
 }
 $checks = [
-    'products publishes status and prices' => '/CREATE TABLE IF NOT EXISTS products\\s*\\([\\s\\S]*?status ENUM\\([\\'draft\\',\\'published\\',\\'archived\\']\\)[\\s\\S]*?regular_price DECIMAL\\(12,2\\)[\\s\\S]*?sale_price DECIMAL\\(12,2\\) NULL/s',
+    'products publishes status and prices' => "~CREATE TABLE IF NOT EXISTS products\\s*\\([\\s\\S]*?status ENUM\\('draft','published','archived'\\)[\\s\\S]*?regular_price DECIMAL\\(12,2\\)[\\s\\S]*?sale_price DECIMAL\\(12,2\\) NULL~s",
     'variant table carries product ownership and pricing' => '/CREATE TABLE IF NOT EXISTS product_variants\\s*\\([\\s\\S]*?product_id BIGINT UNSIGNED NOT NULL[\\s\\S]*?regular_price DECIMAL\\(12,2\\)[\\s\\S]*?sale_price DECIMAL\\(12,2\\) NULL/s',
     'orders preserve total and payment lifecycle fields' => '/CREATE TABLE IF NOT EXISTS orders\\s*\\([\\s\\S]*?order_number VARCHAR\\(50\\) NOT NULL[\\s\\S]*?status VARCHAR\\(40\\) NOT NULL[\\s\\S]*?grand_total DECIMAL\\(12,2\\)[\\s\\S]*?payment_method VARCHAR/s',
     'order items snapshot product price and quantity' => '/CREATE TABLE IF NOT EXISTS order_items\\s*\\([\\s\\S]*?product_name_snapshot VARCHAR\\(190\\) NOT NULL[\\s\\S]*?quantity DECIMAL\\(12,3\\) NOT NULL[\\s\\S]*?unit_price DECIMAL\\(12,2\\)[\\s\\S]*?line_total DECIMAL\\(12,2\\)/s',
