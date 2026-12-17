@@ -60,6 +60,7 @@ $assert(str_contains($api, "amount_gross") && str_contains($api, "grand_total") 
 $assert(str_contains($api, "SELECT id,status FROM orders WHERE id=? FOR UPDATE"), 'ITN processing must lock the order row during state transition.');
 $assert(str_contains($api, "status='pending_payment'") && str_contains($api, "payment_status"), 'ITN must gate paid transition on the expected payment state and status.');
 $assert(str_contains($api, "paid_stock_review") && str_contains($api, "stockOk"), 'ITN must route paid-but-stock-conflicted orders to manual review.');
-$assert(str_contains($api, "validSourceIp") && str_contains($api, "/eng/query/validate"), 'PayFast verifier must check source IP and server-side validation response.');
+$payfastSource = file_get_contents(__DIR__ . '/../v2/server/src/PayFast.php');
+$assert(is_string($payfastSource) && str_contains($payfastSource, "self::validSourceIp") && str_contains($payfastSource, "/eng/query/validate"), 'PayFast verifier must check source IP and server-side validation response.');
 
 echo "PASS: {$checks} checkout/PayFast regression checks\n";
