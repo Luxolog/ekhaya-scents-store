@@ -55,7 +55,7 @@ $assert(str_contains($api, "status='published'"), 'Checkout must only select pub
 $assert(str_contains($api, "pending_payment") && str_contains($api, "paid_stock_review"), 'Payment flow must distinguish pending payment and paid stock-review states.');
 $assert(str_contains($api, "ON DUPLICATE KEY UPDATE verification_status='verified'"), 'Payment event write must be idempotent on its unique key.');
 $assert(str_contains($api, "UPDATE orders SET status='paid'") && str_contains($api, "UPDATE product_variants SET"), 'Verified payment path must mark order paid and conditionally deduct managed variant stock.');
-$assert(str_contains($api, "PayFast::validateNotification(\$_POST,$pf)"), 'ITN route must validate the PayFast notification before order processing.');
+$assert(str_contains($api, "PayFast::validateNotification(\$_POST,\$pf)"), 'ITN route must validate the PayFast notification before order processing.');
 $assert(str_contains($api, "amount_gross") && str_contains($api, "grand_total") && str_contains($api, "MISMATCH"), 'ITN route must compare received gross amount against the server order total.');
 $assert(str_contains($api, "SELECT id,status FROM orders WHERE id=? FOR UPDATE"), 'ITN processing must lock the order row during state transition.');
 $assert(str_contains($api, "status='pending_payment'") && str_contains($api, "payment_status"), 'ITN must gate paid transition on the expected payment state and status.');
