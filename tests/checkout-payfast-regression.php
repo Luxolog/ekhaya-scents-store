@@ -2,10 +2,9 @@
 declare(strict_types=1);
 
 /**
- * Lightweight checkout/PayFast regression checks.
- * These are deterministic unit/source-contract tests; DB transactions and real
- * PayFast ITN validation require a disposable MySQL fixture and network-enabled
- * integration environment and are intentionally not simulated here.
+ * Deterministic checkout/PayFast regression and source-contract checks.
+ * These do not simulate live network ITN validation or a full HTTP/API+DB flow;
+ * those require a separate disposable-database integration environment.
  */
 require_once __DIR__ . '/../v2/server/src/PayFast.php';
 
@@ -32,6 +31,12 @@ $assert($fields['amount'] === '348.00', 'Hosted checkout amount must use formatt
 $assert($fields['m_payment_id'] === $order['order_number'], 'Payment reference must use the order number.');
 $assert($fields['notify_url'] === 'https://example.test/api/payments/payfast/itn', 'ITN endpoint must use configured base URL.');
 $assert(isset($fields['signature']) && hash_equals($fields['signature'], PayFast::signature($fields, 'test-pass')), 'Checkout fields must contain a matching signature.');
+$assert(PayFast::signature($fields, 'test-pass') === $fields['signature'], 'Recomputing a checkout signature must be stable.');
+$tampered = $fields;
+$tampered['amount'] = '0.01';
+$assert(!hash_equals($fields['signature'], PayFast::signature($tampered, 'test-pass')), 'Changing a signed checkout amount must invalidate its signature.');
+$wrongPassphrase = PayFast::signature($fields, 'wrong-passphrase');
+$assert(!hash_equals($fields['signature'], $wrongPassphrase), 'Wrong passphrase must produce a different signature.');
 
 $missingCredentialsRejected = false;
 try {
@@ -40,6 +45,7 @@ try {
     $missingCredentialsRejected = str_contains($e->getMessage(), 'credentials are not configured');
 }
 $assert($missingCredentialsRejected, 'Checkout must reject missing PayFast credentials before generating hosted fields.');
+$assert(PayFast::validateNotification([], $settings) === false, 'Empty ITN payload must be rejected without contacting PayFast.');
 
 $api = file_get_contents(__DIR__ . '/../v2/server/public/api/index.php');
 $assert(is_string($api), 'Checkout API source must be readable.');
@@ -49,5 +55,11 @@ $assert(str_contains($api, "status='published'"), 'Checkout must only select pub
 $assert(str_contains($api, "pending_payment") && str_contains($api, "paid_stock_review"), 'Payment flow must distinguish pending payment and paid stock-review states.');
 $assert(str_contains($api, "ON DUPLICATE KEY UPDATE verification_status='verified'"), 'Payment event write must be idempotent on its unique key.');
 $assert(str_contains($api, "UPDATE orders SET status='paid'") && str_contains($api, "UPDATE product_variants SET"), 'Verified payment path must mark order paid and conditionally deduct managed variant stock.');
+$assert(str_contains($api, "PayFast::validateNotification(\$_POST,$pf)"), 'ITN route must validate the PayFast notification before order processing.');
+$assert(str_contains($api, "amount_gross") && str_contains($api, "grand_total") && str_contains($api, "MISMATCH"), 'ITN route must compare received gross amount against the server order total.');
+$assert(str_contains($api, "SELECT id,status FROM orders WHERE id=? FOR UPDATE"), 'ITN processing must lock the order row during state transition.');
+$assert(str_contains($api, "status='pending_payment'") && str_contains($api, "payment_status"), 'ITN must gate paid transition on the expected payment state and status.');
+$assert(str_contains($api, "paid_stock_review") && str_contains($api, "stockOk"), 'ITN must route paid-but-stock-conflicted orders to manual review.');
+$assert(str_contains($api, "validSourceIp") && str_contains($api, "/eng/query/validate"), 'PayFast verifier must check source IP and server-side validation response.');
 
 echo "PASS: {$checks} checkout/PayFast regression checks\n";
