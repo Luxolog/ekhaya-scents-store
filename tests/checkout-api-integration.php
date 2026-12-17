@@ -70,7 +70,7 @@ $http=static function(string $path,string $method='GET',array $payload=[],string
 try {
  $csrf=$http('/api/auth/csrf');
  $assert($csrf[0]===200 && !empty($csrf[1]['csrf_token']),'real API CSRF endpoint responds');
- $cookie=''; foreach($csrf[2] as $h) if(stripos($h,'Set-Cookie:')===0)$cookie=trim(explode(';',$h)[0]);
+ $cookie=''; foreach($csrf[2] as $h) if(stripos($h,'Set-Cookie:')===0)$cookie=trim(explode(';',substr($h,strlen('Set-Cookie:')))[0]);
  $assert($cookie!=='','API session cookie is issued');
  $assert(str_contains($cookie,'ekhaya_session='),'expected Ekhaya session cookie name');
  // Prove the cookie actually resumes the same PHP session before attempting a CSRF-protected POST.
