@@ -1,35 +1,72 @@
-name: PHP backend syntax checks
+name: PHP backend syntax and checkout regression checks
 
 on:
   push:
-    branches: [ekhaya-platform-v2]
+    branches: [ekhaya-platform-v2, feature/v2-storefront-pagination]
     paths:
       - 'v2/server/**/*.php'
       - 'v2/database/**/*.sql'
+      - 'tests/**/*.php'
       - '.github/workflows/php-lint.yml'
   pull_request:
     branches: [ekhaya-platform-v2]
     paths:
       - 'v2/server/**/*.php'
       - 'v2/database/**/*.sql'
+      - 'tests/**/*.php'
       - '.github/workflows/php-lint.yml'
 
 permissions:
   contents: read
 
 jobs:
-  php-lint:
+  php-lint-and-tests:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test-root-password
+          MYSQL_DATABASE: ekhaya_checkout_qa
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptest-root-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
+          extensions: pdo_mysql
       - name: Check PHP syntax
         shell: bash
         run: |
           set -euo pipefail
-          find v2/server -type f -name '*.php' -print0 | while IFS= read -r -d '' file; do
+          find v2/server tests -type f -name '*.php' -print0 | while IFS= read -r -d '' file; do
             php -l "$file"
           done
+      - name: Run checkout and PayFast regression checks
+        run: php tests/checkout-payfast-regression.php
+      - name: Run MySQL schema contract checks
+        run: php tests/schema-contract.php
+      - name: Run disposable MySQL transaction integration checks
+        env:
+          EKHAYA_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=ekhaya_checkout_qa;charset=utf8mb4
+          EKHAYA_TEST_DB_USER: root
+          EKHAYA_TEST_DB_PASSWORD: test-root-password
+        run: php tests/mysql-checkout-transaction.php
+      - name: Install V2 schema in disposable CI database
+        env:
+          MYSQL_PWD: test-root-password
+        run: mysql --host=127.0.0.1 --user=root ekhaya_checkout_qa < v2/database/schema.sql
+      - name: Exercise real checkout API against disposable MySQL
+        env:
+          EKHAYA_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=ekhaya_checkout_qa;charset=utf8mb4
+          EKHAYA_TEST_DB_NAME: ekhaya_checkout_qa
+          EKHAYA_TEST_DB_USER: root
+          EKHAYA_TEST_DB_PASSWORD: test-root-password
+        run: php tests/checkout-api-integration.php

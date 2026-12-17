@@ -12,7 +12,7 @@ final class Auth
             session_set_cookie_params([
                 'lifetime' => 0,
                 'path' => '/',
-                'secure' => true,
+                'secure' => (bool)($GLOBALS['ekhaya_config']['app']['session_cookie_secure'] ?? true),
                 'httponly' => true,
                 'samesite' => 'Lax',
             ]);
