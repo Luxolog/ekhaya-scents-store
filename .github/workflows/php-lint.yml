@@ -51,6 +51,8 @@ jobs:
           done
       - name: Run checkout and PayFast regression checks
         run: php tests/checkout-payfast-regression.php
+      - name: Run MySQL schema contract checks
+        run: php tests/schema-contract.php
       - name: Run disposable MySQL transaction integration checks
         env:
           EKHAYA_TEST_DSN: mysql:host=127.0.0.1;port=3306;dbname=ekhaya_checkout_qa;charset=utf8mb4
