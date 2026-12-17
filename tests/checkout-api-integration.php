@@ -1,0 +1,80 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * End-to-end checkout API QA against a disposable MySQL schema.
+ * Starts the real PHP API, requests CSRF, posts checkout, and asserts persisted
+ * order/item/payment-event data plus invalid cart/fulfilment rejection.
+ * PayFast hosted payment is not contacted; credentials are sandbox placeholders.
+ */
+$dsn = getenv('EKHAYA_TEST_DSN') ?: '';
+$user = getenv('EKHAYA_TEST_DB_USER') ?: '';
+$password = getenv('EKHAYA_TEST_DB_PASSWORD') ?: '';
+if ($dsn === '') { fwrite(STDERR, "EKHAYA_TEST_DSN required\n"); exit(2); }
+
+$pdo = new PDO($dsn, $user, $password, [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
+$pdo->exec("DELETE FROM payment_events");
+$pdo->exec("DELETE FROM order_items");
+$pdo->exec("DELETE FROM orders");
+$pdo->exec("DELETE FROM product_variants");
+$pdo->exec("DELETE FROM products");
+$pdo->exec("INSERT INTO products (id,sku,name,slug,product_type,status,regular_price,sale_price,manage_stock,stock_quantity,stock_status,requires_shipping) VALUES (990001,'QA-API-001','QA API Product','qa-api-product','simple','published',120.00,NULL,1,8,'in_stock',1),(990002,'QA-API-DRAFT','QA Draft Product','qa-api-draft','simple','draft',50.00,NULL,0,NULL,'in_stock',1)");
+
+$privateRoot = dirname(__DIR__) . '/v2/server';
+$configPath = $privateRoot . '/config.local.php';
+$config = [
+ 'app'=>['environment'=>'test','base_url'=>'http://127.0.0.1:18765','timezone'=>'Africa/Johannesburg','allowed_origins'=>[]],
+ 'database'=>['host'=>'127.0.0.1','port'=>'3306','name'=>getenv('EKHAYA_TEST_DB_NAME') ?: 'ekhaya_checkout_qa','user'=>$user,'password'=>$password],
+ 'security'=>['rate_limit_secret'=>'integration-test-secret','admin_emails'=>[]],
+ 'payfast'=>['environment'=>'sandbox','merchant_id'=>'sandbox-test-merchant','merchant_key'=>'sandbox-test-key','passphrase'=>'sandbox-test-passphrase']
+];
+file_put_contents($configPath, "<?php\nreturn " . var_export($config,true) . ";\n");
+$serverLog = sys_get_temp_dir() . '/ekhaya-api-qa-server.log';
+$server = proc_open([PHP_BINARY,'-S','127.0.0.1:18765','-t',$privateRoot.'/public'],[0=>['pipe','r'],1=>['file',$serverLog,'a'],2=>['file',$serverLog,'a']],$pipes,$privateRoot);
+if (!is_resource($server)) { unlink($configPath); throw new RuntimeException('Could not start test API server'); }
+$checks=0;
+$assert=static function(bool $ok,string $msg) use (&$checks):void { ++$checks; if(!$ok){fwrite(STDERR,"FAIL: ".$msg."\n");exit(1);} };
+$http=static function(string $path,string $method='GET',array $payload=[],string $cookie='') {
+ $headers="Content-Type: application/json\r\n";
+ if($cookie!=='')$headers.="Cookie: ".$cookie."\r\n";
+ $ctx=stream_context_create(['http'=>['method'=>$method,'header'=>$headers,'content'=>$method==='GET'?'':json_encode($payload),'ignore_errors'=>true,'timeout'=>5]]);
+ $body=file_get_contents('http://127.0.0.1:18765'.$path,false,$ctx);
+ $status=0; foreach($http_response_header??[] as $h) if(preg_match('/^HTTP\/\S+ (\d+)/',$h,$m))$status=(int)$m[1];
+ return [$status,json_decode((string)$body,true),$http_response_header??[]];
+};
+try {
+ $csrf=$http('/api/auth/csrf');
+ $assert($csrf[0]===200 && !empty($csrf[1]['csrf_token']),'real API CSRF endpoint responds');
+ $cookie=''; foreach($csrf[2] as $h) if(stripos($h,'Set-Cookie:')===0)$cookie=trim(explode(';',$h)[0]);
+ $assert($cookie!=='','API session cookie is issued');
+ // The test server session is carried by cookie; token header/body is API's expected CSRF transport.
+ $post=static function(array $data) use ($cookie,$csrf,$http) {
+  $headers="Content-Type: application/json\r\nX-CSRF-Token: ".$csrf[1]['csrf_token']."\r\nCookie: ".$cookie."\r\n";
+  $ctx=stream_context_create(['http'=>['method'=>'POST','header'=>$headers,'content'=>json_encode($data),'ignore_errors'=>true,'timeout'=>5]]);
+  $body=file_get_contents('http://127.0.0.1:18765/api/checkout/create',false,$ctx);
+  $status=0; foreach($http_response_header??[] as $h)if(preg_match('/^HTTP\/\S+ (\d+)/',$h,$m))$status=(int)$m[1];
+  return [$status,json_decode((string)$body,true)];
+ };
+ $payload=['items'=>[['product_id'=>990001,'quantity'=>2]],'fulfilment_method'=>'collection','first_name'=>'QA','last_name'=>'Buyer','email'=>'qa-buyer@example.test','phone'=>'0820000000'];
+ $created=$post($payload);
+ $assert($created[0]===201 && ($created[1]['ok']??false)===true,'real checkout API creates Sandbox checkout order');
+ $assert($created[1]['subtotal']==='240.00' && $created[1]['grand_total']==='240.00','server catalogue price and collection total are authoritative');
+ $assert(str_starts_with((string)$created[1]['order_number'],'ES'),'checkout returns generated order reference');
+ $q=$pdo->prepare('SELECT id,status,subtotal,shipping_total,grand_total,payment_method FROM orders WHERE order_number=?');
+ $q->execute([$created[1]['order_number']]); $order=$q->fetch();
+ $assert($order && $order['status']==='pending_payment' && $order['payment_method']==='payfast','database stores pending PayFast order');
+ $q=$pdo->prepare('SELECT product_id,quantity,unit_price,line_total FROM order_items WHERE order_id=?');$q->execute([$order['id']]);$line=$q->fetch();
+ $assert($line && (int)$line['product_id']===990001 && (int)$line['quantity']===2 && (float)$line['unit_price']===120.00 && (float)$line['line_total']===240.00,'order item snapshots catalogue product, quantity and price');
+ $q=$pdo->prepare("SELECT gateway,verification_status,idempotency_key,safe_payload FROM payment_events WHERE order_id=?");$q->execute([$order['id']]);$event=$q->fetch();
+ $assert($event && $event['gateway']==='payfast' && $event['verification_status']==='unverified' && $event['idempotency_key']===$created[1]['order_number'],'checkout creates unverified PayFast event before payment');
+ $bad=$post(array_merge($payload,['items'=>[['product_id'=>990002,'quantity'=>1]]]));
+ $assert($bad[0]===422 && ($bad[1]['ok']??true)===false,'unpublished product is rejected by actual checkout API');
+ $bad=$post(array_merge($payload,['items'=>[['product_id'=>990001,'quantity'=>21]]]));
+ $assert($bad[0]===422,'quantity above API limit is rejected');
+ $bad=$post(array_merge($payload,['fulfilment_method'=>'invalid']));
+ $assert($bad[0]===422,'invalid fulfilment method is rejected');
+ echo "PASS: {$checks} real checkout API + MySQL integration assertions\n";
+} finally {
+ proc_terminate($server); proc_close($server);
+ if(is_file($configPath))unlink($configPath);
+}
