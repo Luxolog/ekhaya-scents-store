@@ -48,6 +48,7 @@ try {
  $assert($csrf[0]===200 && !empty($csrf[1]['csrf_token']),'real API CSRF endpoint responds');
  $cookie=''; foreach($csrf[2] as $h) if(stripos($h,'Set-Cookie:')===0)$cookie=trim(explode(';',$h)[0]);
  $assert($cookie!=='','API session cookie is issued');
+ $assert(str_contains($cookie,'ekhaya_session='),'expected Ekhaya session cookie name');
  // The test server session is carried by cookie; token header/body is API's expected CSRF transport.
  $post=static function(array $data) use ($cookie,$csrf,$http) {
   $headers="Content-Type: application/json\r\nX-CSRF-Token: ".$csrf[1]['csrf_token']."\r\nCookie: ".$cookie."\r\n";
