@@ -512,6 +512,13 @@ try {
   if($fulfilment==='delivery' && (!$b['address_1']||!$b['city']||!$b['province']||!$b['postcode'])) $json(['ok'=>false,'error'=>'delivery_address_required'],422);
   $customerId=(int)($_SESSION['customer_id']??0);
   if($customerId){$q=$db()->prepare("SELECT id,email,first_name,last_name,phone FROM customers WHERE id=? AND account_status='active' AND email_verified_at IS NOT NULL");$q->execute([$customerId]);$c=$q->fetch();if(!$c)$json(['ok'=>false,'error'=>'authentication_required'],401);$b['email']=$c['email'];$b['first_name']=$b['first_name']?:($c['first_name']??'');$b['last_name']=$b['last_name']?:($c['last_name']??'');$b['phone']=$b['phone']?:($c['phone']??'');}else{$customerId=null;}
+  // Fulfilment terms are configuration, not hardcoded customer-facing promises.
+  $fulfilmentConfig=$config['fulfilment']??[];
+  $deliveryFeeRaw=$fulfilmentConfig['delivery_fee']??'';
+  $deliveryEstimate=trim((string)($fulfilmentConfig['delivery_estimate']??''));
+  $collectionAddress=trim((string)($fulfilmentConfig['collection_address']??''));
+  if($fulfilment==='delivery' && (!is_numeric($deliveryFeeRaw)|| (float)$deliveryFeeRaw<0 || $deliveryEstimate==='')) $json(['ok'=>false,'error'=>'delivery_terms_not_configured'],503);
+  $shipping=$fulfilment==='delivery'?round((float)$deliveryFeeRaw,2):0.00;
   // Fail closed before creating an order if sandbox checkout is unavailable.
   $pf=PayFast::settings($config);
   if(!$pf['sandbox']) $json(['ok'=>false,'error'=>'live_payments_disabled_during_testing'],503);
@@ -548,10 +555,10 @@ try {
     $line=round($price*$qty,2); $subtotal=round($subtotal+$line,2);
     $normal[]=['product_id'=>(int)$pid,'variant_id'=>$vid===false?null:$vid,'name'=>$name,'sku'=>$sku,'qty'=>$qty,'price'=>$price,'line'=>$line,'metadata'=>$meta];
    }
-   $shipping=$fulfilment==='delivery'?99.00:0.00; $grand=round($subtotal+$shipping,2);
+   $grand=round($subtotal+$shipping,2);
    $orderNo='ES'.gmdate('ymd').strtoupper(bin2hex(random_bytes(5)));
    $billing=['first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'phone'=>$b['phone'],'email'=>$b['email'],'country_code'=>'ZA'];
-   $shippingSnapshot=$fulfilment==='delivery'?['fulfilment_method'=>'delivery','delivery_estimate'=>'2–3 days','first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'phone'=>$b['phone'],'address_1'=>$b['address_1'],'address_2'=>$b['address_2'],'city'=>$b['city'],'province'=>$b['province'],'postcode'=>$b['postcode'],'country_code'=>'ZA']:['fulfilment_method'=>'collection','collection_address'=>'To be confirmed'];
+   $shippingSnapshot=$fulfilment==='delivery'?['fulfilment_method'=>'delivery','delivery_estimate'=>$deliveryEstimate,'first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'phone'=>$b['phone'],'address_1'=>$b['address_1'],'address_2'=>$b['address_2'],'city'=>$b['city'],'province'=>$b['province'],'postcode'=>$b['postcode'],'country_code'=>'ZA']:['fulfilment_method'=>'collection','collection_address'=>$collectionAddress];
    $db()->prepare("INSERT INTO orders (order_number,customer_id,email,status,currency,subtotal,shipping_total,grand_total,payment_method,billing_address_snapshot,shipping_address_snapshot,customer_note) VALUES (?,?,?,'pending_payment','ZAR',?,?,?,'payfast',?,?,?)")
     ->execute([$orderNo,$customerId,$b['email'],$subtotal,$shipping,$grand,json_encode($billing,JSON_THROW_ON_ERROR),json_encode($shippingSnapshot,JSON_THROW_ON_ERROR),'Fulfilment: '.$fulfilment]);
    $oid=(int)$db()->lastInsertId();
@@ -564,7 +571,7 @@ try {
     catch(Throwable $e) { if($db()->inTransaction())$db()->rollBack(); throw $e; }
   $payAddress=['first_name'=>$b['first_name'],'last_name'=>$b['last_name'],'email'=>$b['email'],'phone'=>$b['phone']];
   $fields=PayFast::checkoutFields($pf,['order_number'=>$orderNo,'grand_total'=>$grand],$payAddress,(string)$config['app']['base_url']);
-  $json(['ok'=>true,'order_number'=>$orderNo,'subtotal'=>number_format($subtotal,2,'.',''),'shipping'=>number_format($shipping,2,'.',''),'fulfilment_method'=>$fulfilment,'delivery_estimate'=>$fulfilment==='delivery'?'2–3 days':null,'grand_total'=>number_format($grand,2,'.',''),'payment_url'=>'https://'.$pf['host'].'/eng/process','payment_fields'=>$fields],201);
+  $json(['ok'=>true,'order_number'=>$orderNo,'subtotal'=>number_format($subtotal,2,'.',''),'shipping'=>number_format($shipping,2,'.',''),'fulfilment_method'=>$fulfilment,'delivery_estimate'=>$fulfilment==='delivery'?$deliveryEstimate:null,'grand_total'=>number_format($grand,2,'.',''),'payment_url'=>'https://'.$pf['host'].'/eng/process','payment_fields'=>$fields],201);
  }
  if($method==='POST'&&preg_match('~/api/payments/payfast/itn/?$~',$path)){
   $pf=PayFast::settings($config);if(!PayFast::validateNotification($_POST,$pf)){http_response_code(400);echo 'INVALID';exit;}
