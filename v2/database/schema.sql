@@ -347,6 +347,17 @@ CREATE TABLE IF NOT EXISTS email_job_items (
   CONSTRAINT fk_email_item_customer FOREIGN KEY (customer_id) REFERENCES customers(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS auth_rate_limits (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  bucket_hash CHAR(64) NOT NULL,
+  action VARCHAR(80) NOT NULL,
+  attempts INT NOT NULL DEFAULT 0,
+  window_started_at DATETIME NOT NULL,
+  blocked_until DATETIME NULL,
+  UNIQUE KEY uq_auth_rate_bucket_action (bucket_hash, action),
+  KEY idx_auth_rate_blocked (blocked_until)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS audit_logs (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   actor_customer_id BIGINT UNSIGNED NULL,
