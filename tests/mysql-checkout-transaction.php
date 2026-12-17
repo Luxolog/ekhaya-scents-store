@@ -50,10 +50,12 @@ $pdo->prepare("INSERT INTO qa_events VALUES ('payfast','order-1:COMPLETE','verif
 $assert((int)$pdo->query('SELECT COUNT(*) FROM qa_events WHERE gateway="payfast" AND idem="order-1:COMPLETE"')->fetchColumn() === 1, 'Repeated identical ITN key must not create duplicate payment events.');
 
 $pdo->beginTransaction();
-$pdo->prepare("UPDATE qa_orders SET status='paid' WHERE id=1 AND status='pending_payment'")->execute();
-$first = $pdo->rowCount();
-$pdo->prepare("UPDATE qa_orders SET status='paid' WHERE id=1 AND status='pending_payment'")->execute();
-$second = $pdo->rowCount();
+$firstTransition = $pdo->prepare("UPDATE qa_orders SET status='paid' WHERE id=1 AND status='pending_payment'");
+$firstTransition->execute();
+$first = $firstTransition->rowCount();
+$secondTransition = $pdo->prepare("UPDATE qa_orders SET status='paid' WHERE id=1 AND status='pending_payment'");
+$secondTransition->execute();
+$second = $secondTransition->rowCount();
 $pdo->commit();
 $assert($first === 1 && $second === 0, 'Paid transition must only happen once from pending_payment.');
 
