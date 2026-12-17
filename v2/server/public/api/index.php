@@ -100,6 +100,7 @@ try {
     $failBootstrap(get_class($e) . ' while loading config.local.php: ' . $e->getMessage());
 }
 
+$GLOBALS['ekhaya_config']=$config;
 $rateSecret=(string)($config['security']['rate_limit_secret'] ?? '');
 if ($rateSecret !== '') putenv('EKHAYA_RATE_LIMIT_SECRET='.$rateSecret);
 date_default_timezone_set($config['app']['timezone'] ?? 'Africa/Johannesburg');
