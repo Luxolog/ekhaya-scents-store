@@ -8,6 +8,7 @@ function db(): PDO {
  $p=parse_url($url); if(!$p||empty($p['host'])||empty($p['path']))throw new RuntimeException('Database URL invalid');
  return new PDO('pgsql:host='.$p['host'].';port='.($p['port']??5432).';dbname='.ltrim($p['path'],'/').';sslmode=require',rawurldecode($p['user']??''),rawurldecode($p['pass']??''),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
 }
+function payfast_signature(array $data,string $passphrase): string { $parts=[];foreach($data as $k=>$v){if($k==='signature')continue;$parts[]=$k.'='.urlencode(trim((string)$v));}$query=implode('&',$parts);if($passphrase!=='')$query.='&passphrase='.urlencode(trim($passphrase));return md5($query); }
 function input(): array { $v=json_decode(file_get_contents('php://input'),true); return is_array($v)?$v:[]; }
 function start_session(): void {
  if(session_status()!==PHP_SESSION_ACTIVE){ini_set('session.use_strict_mode','1');session_set_cookie_params(['secure'=>(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')||((string)($_SERVER['HTTP_X_FORWARDED_PROTO']??'')==='https'),'httponly'=>true,'samesite'=>'Lax','path'=>'/']);session_start();}
@@ -26,6 +27,16 @@ try {
    $email=strtolower(trim((string)($in['email']??'')));$pass=(string)($in['password']??'');$q=$pdo->prepare('SELECT id,first_name,email,password_hash FROM customers WHERE email=:email');$q->execute(['email'=>$email]);$u=$q->fetch(PDO::FETCH_ASSOC);if(!$u||!password_verify($pass,$u['password_hash']))out(401,['ok'=>false,'error'=>'Email or password incorrect']);start_session();session_regenerate_id(true);$_SESSION['customer_id']=(int)$u['id'];unset($u['password_hash']);out(200,['ok'=>true,'customer'=>$u]);
   }
   if($action==='logout'){start_session();$_SESSION=[];session_destroy();out(200,['ok'=>true]);}
+  if($action==='payfast') {
+   $ref=trim((string)($in['reference']??''));$q=$pdo->prepare('SELECT id,order_number,email,amount,shipping_amount,payment_status FROM orders WHERE order_number=:ref');$q->execute(['ref'=>$ref]);$o=$q->fetch(PDO::FETCH_ASSOC);
+   if(!$o)out(404,['ok'=>false,'error'=>'Order not found.']);
+   if($o['payment_status']==='paid')out(409,['ok'=>false,'error'=>'This order is already paid.']);
+   $required=['PAYFAST_MERCHANT_ID','PAYFAST_MERCHANT_KEY','PAYFAST_PASSPHRASE','APP_BASE_URL'];$cfg=[];foreach($required as $key){$cfg[$key]=trim((string)getenv($key));if($cfg[$key]==='')out(503,['ok'=>false,'error'=>'PayFast sandbox configuration is incomplete.']);}
+   $sandbox=strtolower((string)getenv('PAYFAST_SANDBOX'))!=='false';$base=$sandbox?'https://sandbox.payfast.co.za/eng/process':'https://www.payfast.co.za/eng/process';
+   if(!$sandbox)out(503,['ok'=>false,'error'=>'Live PayFast payments are disabled in this staging build.']);
+   $data=['merchant_id'=>$cfg['PAYFAST_MERCHANT_ID'],'merchant_key'=>$cfg['PAYFAST_MERCHANT_KEY'],'return_url'=>$cfg['APP_BASE_URL'].'/payment-return.html?order='.rawurlencode($o['order_number']),'cancel_url'=>$cfg['APP_BASE_URL'].'/payment-return.html?cancelled=1&order='.rawurlencode($o['order_number']),'notify_url'=>$cfg['APP_BASE_URL'].'/api/payfast-itn.php','name_first'=>substr((string)($o['customer_name']??'Customer'),0,100),'email_address'=>$o['email'],'m_payment_id'=>$o['order_number'],'amount'=>number_format((float)$o['amount']+(float)$o['shipping_amount'],2,'.',''),'item_name'=>'Ekhaya Scents Order '.$o['order_number'],'custom_str1'=>$o['order_number']];
+   $data['signature']=payfast_signature($data,$cfg['PAYFAST_PASSPHRASE']);out(200,['ok'=>true,'gateway'=>$base,'fields'=>$data,'sandbox'=>true,'message'=>'Sandbox payment form prepared. Order remains pending until verified ITN.']);
+  }
   if($action==='order') {
    $items=$in['items']??[];$email=strtolower(trim((string)($in['email']??'')));$name=trim((string)($in['name']??''));$phone=trim((string)($in['phone']??''));$area=trim((string)($in['area']??''));$address=trim((string)($in['address']??''));$notes=trim((string)($in['notes']??''));
    if(!filter_var($email,FILTER_VALIDATE_EMAIL)||$name===''||$phone===''||$area===''||strlen($name)>160||strlen($phone)>40||strlen($area)>160||strlen($address)>500||strlen($notes)>1000||!is_array($items)||count($items)<1||count($items)>30)out(422,['ok'=>false,'error'=>'Complete customer and delivery details and add 1–30 items.']);
