@@ -11,6 +11,8 @@ try {
  if(($_SERVER['REQUEST_METHOD']??'')!=='POST')reject('POST required');
  $raw=file_get_contents('php://input');parse_str($raw,$data);if(!is_array($data)||!$data)reject('Missing payload');
  $merchant=trim((string)getenv('PAYFAST_MERCHANT_ID'));$pass=trim((string)getenv('PAYFAST_PASSPHRASE'));if($merchant===''||$pass==='')reject('Gateway configuration missing');
+ // PayFast recommends verifying that the sender IP resolves to its published ITN hosts.
+ $validHosts=['www.payfast.co.za','sandbox.payfast.co.za','w1w.payfast.co.za','w2w.payfast.co.za'];$validIps=[];foreach($validHosts as $host){$ips=gethostbynamel($host);if($ips!==false)$validIps=array_merge($validIps,$ips);} $sender=(string)($_SERVER['REMOTE_ADDR']??'');if($sender===''||!in_array($sender,array_unique($validIps),true))reject('Untrusted source IP');
  $sig=(string)($data['signature']??'');if($sig===''||!hash_equals(signature($data,$pass),$sig))reject('Signature mismatch');
  if((string)($data['merchant_id']??'')!==$merchant)reject('Merchant mismatch');
  $sandbox=strtolower((string)getenv('PAYFAST_SANDBOX'))!=='false';if(!$sandbox)reject('Live callback disabled in staging');
