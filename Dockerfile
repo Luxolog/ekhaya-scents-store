@@ -23,4 +23,6 @@ RUN chown -R www-data:www-data /var/www/html /opt/ekhaya/private/server \
       > /etc/apache2/conf-available/ekhaya-scents.conf \
     && a2enconf ekhaya-scents
 
-EXPOSE 80
+# Render supplies PORT; configure both Apache's listener and virtual host at startup.
+EXPOSE 10000
+CMD ["sh", "-c", "PORT=${PORT:-10000}; sed -ri \"s/^Listen 80$/Listen ${PORT}/\" /etc/apache2/ports.conf; sed -ri \"s/<VirtualHost \\*:80>/<VirtualHost *:${PORT}>/\" /etc/apache2/sites-available/000-default.conf; exec apache2-foreground"]
