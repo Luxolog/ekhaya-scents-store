@@ -28,9 +28,9 @@ try {
   }
   if($action==='logout'){start_session();$_SESSION=[];session_destroy();out(200,['ok'=>true]);}
   if($action==='payfast') {
-   $ref=trim((string)($in['reference']??''));$q=$pdo->prepare('SELECT id,order_number,email,amount,shipping_amount,payment_status FROM orders WHERE order_number=:ref');$q->execute(['ref'=>$ref]);$o=$q->fetch(PDO::FETCH_ASSOC);
+   $ref=trim((string)($in['reference']??''));$q=$pdo->prepare('SELECT id,order_number,email,customer_id,amount,shipping_amount,payment_status FROM orders WHERE order_number=:ref');$q->execute(['ref'=>$ref]);$o=$q->fetch(PDO::FETCH_ASSOC);
    if(!$o)out(404,['ok'=>false,'error'=>'Order not found.']);
-   if($o['payment_status']==='paid')out(409,['ok'=>false,'error'=>'This order is already paid.']);
+   if($o['payment_status']==='paid')out(409,['ok'=>false,'error'=>'This order is already paid.']);start_session();if(empty($_SESSION['customer_id'])||(int)$_SESSION['customer_id']!==(int)($o['customer_id']??0)){if(empty($_SESSION['customer_id'])||!isset($o['customer_id'])||(int)$_SESSION['customer_id']!==(int)$o['customer_id'])out(403,['ok'=>false,'error'=>'For security, sign in to the account that owns this order before starting payment.']);}
    $required=['PAYFAST_MERCHANT_ID','PAYFAST_MERCHANT_KEY','PAYFAST_PASSPHRASE','APP_BASE_URL'];$cfg=[];foreach($required as $key){$cfg[$key]=trim((string)getenv($key));if($cfg[$key]==='')out(503,['ok'=>false,'error'=>'PayFast sandbox configuration is incomplete.']);}
    $sandbox=strtolower((string)getenv('PAYFAST_SANDBOX'))!=='false';$base=$sandbox?'https://sandbox.payfast.co.za/eng/process':'https://www.payfast.co.za/eng/process';
    if(!$sandbox)out(503,['ok'=>false,'error'=>'Live PayFast payments are disabled in this staging build.']);
