@@ -36,6 +36,12 @@ try {
   }
   out(400,['ok'=>false,'error'=>'Unknown action']);
  }
+ if($method==='GET'&&isset($_GET['order'])) {
+  $ref=trim((string)$_GET['order']);$email=strtolower(trim((string)($_GET['email']??'')));
+  if($ref===''||!filter_var($email,FILTER_VALIDATE_EMAIL))out(422,['ok'=>false,'error'=>'Enter an order reference and the email used for the order.']);
+  $q=$pdo->prepare('SELECT id,order_number,customer_name,email,amount,shipping_amount,payment_status,fulfillment_status,created_at,paid_at FROM orders WHERE order_number=:ref AND lower(email)=:email');$q->execute(['ref'=>$ref,'email'=>$email]);$o=$q->fetch(PDO::FETCH_ASSOC);if(!$o)out(404,['ok'=>false,'error'=>'Order not found. Check your reference and email.']);
+  $iq=$pdo->prepare('SELECT product_name,quantity,unit_price,line_total FROM order_items WHERE order_id=:id ORDER BY id');$iq->execute(['id'=>(int)$o['id']]);$o['items']=$iq->fetchAll(PDO::FETCH_ASSOC);unset($o['id']);out(200,['ok'=>true,'order'=>$o]);
+ }
  if($method==='GET'){start_session();if(empty($_SESSION['customer_id']))out(401,['ok'=>false,'error'=>'Sign in required']);$q=$pdo->prepare('SELECT order_number,amount,shipping_amount,payment_status,fulfillment_status,created_at,paid_at FROM orders WHERE customer_id=:id ORDER BY created_at DESC LIMIT 50');$q->execute(['id'=>(int)$_SESSION['customer_id']]);out(200,['ok'=>true,'orders'=>$q->fetchAll(PDO::FETCH_ASSOC)]);}
  out(405,['ok'=>false,'error'=>'GET or POST required']);
 }catch(Throwable $e){if(isset($pdo)&&$pdo->inTransaction())$pdo->rollBack();error_log('Ekhaya checkout API: '.$e->getMessage());out(500,['ok'=>false,'error'=>'Checkout service temporarily unavailable']);}
