@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: ekhaya-scents-v2-staging
+    runtime: docker
+    branch: render-v2-staging
+    plan: starter
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: staging
+      - key: APP_BASE_URL
+        value: https://ekhaya-scents-v2-staging.onrender.com
+      - key: TZ
+        value: Africa/Johannesburg
