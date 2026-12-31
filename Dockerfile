@@ -6,8 +6,7 @@ RUN apt-get update \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
-# The V2 package is expected at repository root with public/, private/, database/.
-# Only public/ becomes Apache's document root; secrets and SQL stay outside it.
+# Only public/ becomes Apache's document root; private server code and SQL stay outside it.
 WORKDIR /var/www/html
 COPY public/ /var/www/html/
 COPY private/server/ /opt/ekhaya/private/server/
@@ -15,7 +14,7 @@ COPY private/server/ /opt/ekhaya/private/server/
 ENV EKHAYA_PRIVATE_ROOT=/opt/ekhaya/private/server
 
 RUN chown -R www-data:www-data /var/www/html /opt/ekhaya/private/server \
-    && printf '%s\\n' \
+    && printf '%s\n' \
       '<Directory /var/www/html>' \
       '  AllowOverride All' \
       '  Require all granted' \
