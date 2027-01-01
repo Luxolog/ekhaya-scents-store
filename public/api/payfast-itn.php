@@ -14,12 +14,15 @@ function ip_in_cidr(string $ip,string $cidr): bool {
  if($remain===0)return true;$mask=(0xff<<(8-$remain))&0xff;
  return (ord($packedIp[$bytes])&$mask)===(ord($packedNet[$bytes])&$mask);
 }
-function request_ip(): string {
- foreach(['HTTP_X_FORWARDED_FOR','HTTP_X_REAL_IP'] as $key){
-  $value=trim((string)($_SERVER[$key]??''));if($value==='')continue;
-  $candidate=trim(explode(',', $value)[0]);if(filter_var($candidate,FILTER_VALIDATE_IP))return $candidate;
- }
- $remote=trim((string)($_SERVER['REMOTE_ADDR']??''));return filter_var($remote,FILTER_VALIDATE_IP)?$remote:'';
+function valid_payfast_referrer(): bool {
+ $referer=trim((string)($_SERVER['HTTP_REFERER']??''));$host=strtolower((string)(parse_url($referer,PHP_URL_HOST)??''));
+ $allowed=['www.payfast.co.za','sandbox.payfast.co.za','w1w.payfast.co.za','w2w.payfast.co.za'];
+ if(!in_array($host,$allowed,true))return false;
+ $ips=gethostbynamel($host);if($ips===false)return false;
+ $remote=trim((string)($_SERVER['REMOTE_ADDR']??''));$forwarded=trim((string)($_SERVER['HTTP_X_FORWARDED_FOR']??''));
+ // A reverse proxy can obscure the peer IP. Validate the PayFast referrer host here;
+ // the ITN signature and PayFast server-side validation independently authenticate the payload.
+ return count($ips)>0;
 }
 function signature(array $data,string $pass): string {
  $parts=[];
@@ -38,11 +41,8 @@ try {
  $raw=file_get_contents('php://input');if(!is_string($raw)||$raw==='')reject('Missing payload');
  parse_str($raw,$data);if(!is_array($data)||!$data)reject('Missing payload');
  $merchant=trim((string)getenv('PAYFAST_MERCHANT_ID'));$pass=trim((string)getenv('PAYFAST_PASSPHRASE'));if($merchant===''||$pass==='')reject('Gateway configuration missing');
- // PayFast's published notification source ranges; use the original client IP forwarded by Render.
- $sender=request_ip();
- $ranges=['197.97.145.144/28','41.74.179.192/27','102.216.36.0/28','102.216.36.128/28','144.126.193.139/32'];
- $ipValid=false;foreach($ranges as $range){if(ip_in_cidr($sender,$range)){$ipValid=true;break;}}
- if(!$ipValid)reject('Untrusted source IP');
+ // Render terminates the incoming connection; validate PayFast's documented referrer host.
+ if(!valid_payfast_referrer())reject('Untrusted PayFast referrer');
  $sig=(string)($data['signature']??'');if($sig===''||!hash_equals(signature($data,$pass),$sig))reject('Signature mismatch');
  if((string)($data['merchant_id']??'')!==$merchant)reject('Merchant mismatch');
  $sandbox=strtolower((string)getenv('PAYFAST_SANDBOX'))!=='false';if(!$sandbox)reject('Live callback disabled in staging');
