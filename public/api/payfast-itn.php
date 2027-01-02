@@ -6,7 +6,7 @@ function db(): PDO {
  $url=getenv('DATABASE_URL')?:'';$p=parse_url($url);if(!$p||empty($p['host'])||empty($p['path']))throw new RuntimeException('DB config missing');
  return new PDO('pgsql:host='.$p['host'].';port='.($p['port']??5432).';dbname='.ltrim($p['path'],'/').';sslmode=require',rawurldecode($p['user']??''),rawurldecode($p['pass']??''),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
 }
-function reject(string $why='Invalid ITN'): never {http_response_code(400);echo $why;exit;}
+function reject(string $why='Invalid ITN'): never {error_log('PayFast ITN rejected: '.$why);http_response_code(400);echo $why;exit;}
 function ip_in_cidr(string $ip,string $cidr): bool {
  [$network,$bits]=explode('/',$cidr,2);$packedIp=@inet_pton($ip);$packedNet=@inet_pton($network);if($packedIp===false||$packedNet===false||strlen($packedIp)!==strlen($packedNet))return false;
  $bits=(int)$bits;$bytes=intdiv($bits,8);$remain=$bits%8;
@@ -18,11 +18,14 @@ function valid_payfast_referrer(): bool {
  $referer=trim((string)($_SERVER['HTTP_REFERER']??''));$host=strtolower((string)(parse_url($referer,PHP_URL_HOST)??''));
  $allowed=['www.payfast.co.za','sandbox.payfast.co.za','w1w.payfast.co.za','w2w.payfast.co.za'];
  if(!in_array($host,$allowed,true))return false;
- $ips=gethostbynamel($host);if($ips===false)return false;
- $remote=trim((string)($_SERVER['REMOTE_ADDR']??''));$forwarded=trim((string)($_SERVER['HTTP_X_FORWARDED_FOR']??''));
- // A reverse proxy can obscure the peer IP. Validate the PayFast referrer host here;
- // the ITN signature and PayFast server-side validation independently authenticate the payload.
- return count($ips)>0;
+ $validIps=[];
+ foreach($allowed as $payfastHost){
+  $ips=gethostbynamel($payfastHost);
+  if(is_array($ips))$validIps=array_merge($validIps,$ips);
+ }
+ $validIps=array_values(array_unique($validIps));
+ $refererIp=gethostbyname($host);
+ return $refererIp!==$host && in_array($refererIp,$validIps,true);
 }
 function signature(array $data,string $pass): string {
  $parts=[];
