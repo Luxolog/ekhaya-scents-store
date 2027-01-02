@@ -1,0 +1,4 @@
+<?php
+declare(strict_types=1);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+function db():PDO{$u=getenv('DATABASE_URL')?:'';$p=parse_url($u);if(!$p||empty($p['host'])||empty($p['path']))throw new RuntimeException('DB unavailable');return new PDO('pgsql:host='.$p['host'].';port='.($p['port']??5432).';dbname='.ltrim($p['path'],'/').';sslmode=require',rawurldecode($p['user']??''),rawurldecode($p['pass']??''),[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION]);}
+try{$q=db()->query("SELECT id,name,description AS sub,category AS cat,price,image_url,is_active FROM products WHERE is_active=true ORDER BY sort_order,name");echo json_encode(['ok'=>true,'products'=>$q->fetchAll(PDO::FETCH_ASSOC)],JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE);}catch(Throwable $e){error_log('Product catalogue: '.$e->getMessage());http_response_code(503);echo json_encode(['ok'=>false,'error'=>'Catalogue temporarily unavailable']);}
