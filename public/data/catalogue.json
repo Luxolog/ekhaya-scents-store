@@ -1,0 +1,93 @@
+[
+  {
+    "id": "isibindi",
+    "name": "Isibindi",
+    "sub": "The Scent of Courage",
+    "cat": "Origin Signature",
+    "price": 285
+  },
+  {
+    "id": "umoya",
+    "name": "Umoya",
+    "sub": "The Scent of Spirit",
+    "cat": "Origin Signature",
+    "price": 285
+  },
+  {
+    "id": "amandla",
+    "name": "Amandla",
+    "sub": "The Scent of Strength",
+    "cat": "Origin Signature",
+    "price": 285
+  },
+  {
+    "id": "ulonwabo",
+    "name": "Ulonwabo",
+    "sub": "The Scent of Happiness",
+    "cat": "Origin Signature",
+    "price": 285
+  },
+  {
+    "id": "ubulumko",
+    "name": "Ubulumko",
+    "sub": "The Scent of Wisdom",
+    "cat": "Origin Signature",
+    "price": 285
+  },
+  {
+    "id": "ubunono",
+    "name": "Ubunono",
+    "sub": "The Scent of Elegance",
+    "cat": "Origin Signature",
+    "price": 285
+  },
+  {
+    "id": "car",
+    "name": "Car Perfume",
+    "sub": "A fragrant finish for every journey",
+    "cat": "Home & Car",
+    "price": 65
+  },
+  {
+    "id": "diffuser",
+    "name": "Reed Diffuser",
+    "sub": "150ml · Scent your space",
+    "cat": "Home & Car",
+    "price": 299
+  },
+  {
+    "id": "linen",
+    "name": "Linen Spray",
+    "sub": "250ml · Freshen fabrics and rooms",
+    "cat": "Home & Car",
+    "price": 149
+  },
+  {
+    "id": "bundle",
+    "name": "Origin + Car Bundle",
+    "sub": "2 perfumes + 1 car perfume",
+    "cat": "Bundles",
+    "price": 512.5
+  },
+  {
+    "id": "oil",
+    "name": "Fragrance Oils",
+    "sub": "Wholesale oils and compounds · enquire for pricing",
+    "cat": "Business Supplies",
+    "price": null
+  },
+  {
+    "id": "bottles",
+    "name": "Perfume Bottles & Packaging",
+    "sub": "Bottles, atomizers, caps and labels · enquire",
+    "cat": "Business Supplies",
+    "price": null
+  },
+  {
+    "id": "starter",
+    "name": "Fragrance Business Starter Kit",
+    "sub": "Explore starter and reseller bundle options",
+    "cat": "Business Supplies",
+    "price": null
+  }
+]
